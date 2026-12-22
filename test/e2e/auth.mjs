@@ -28,10 +28,10 @@ async function page({ enabled }) {
     if (name === 'config') return json(route, enabled ? { enabled: true, idUrl: ID, client: 'kaesekaestchen' } : { enabled: false, idUrl: null, client: 'kaesekaestchen' });
     const body = JSON.parse(route.request().postData() || '{}');
     seen[name] = body;
-    if (name === 'exchange') return body.code === 'good' && body.verifier.length >= 43 ? json(route, { token: 'tok1', pid: 'pid1', exp: Date.now() + 864e5 }) : json(route, { error: 'invalid_code' }, 400);
+    if (name === 'exchange') return body.code === 'good' && body.verifier.length >= 43 ? json(route, { token: 'tok1', pid: 'pid1', name: 'Käse Kai', exp: Date.now() + 864e5 }) : json(route, { error: 'invalid_code' }, 400);
     if (name === 'device') return json(route, { deviceCode: 'dc', userCode: 'BCDF-2345', url: `${ID}/code`, interval: 1, expiresIn: 60 });
     if (name === 'device/poll') return json(route, ++polls < 2 ? { status: 'pending' } : { status: 'ok', token: 'tok2', pid: 'pid2', exp: Date.now() + 864e5 });
-    if (name === 'refresh') return json(route, { token: body.token, pid: 'pid1', exp: Date.now() + 864e5 });
+    if (name === 'refresh') return json(route, { token: body.token, pid: 'pid1', ...(body.fresh ? { name: 'Käse Kai' } : {}), exp: Date.now() + 864e5 });
     return json(route, { error: 'not_found' }, 404);
   });
   await p.route('**/api/v1/me/games', (route) => json(route, route.request().headers().authorization ? { games: [{ code: 'QQQQQQ', seats: [1], at: 1 }] } : { error: 'login_required' }, route.request().headers().authorization ? 200 : 401));
@@ -66,6 +66,10 @@ try {
     out.exchangeVerifier = seen.exchange.verifier.length;
     out.hashClean = !p.url().includes('code=');
     out.token = await p.evaluate(() => JSON.parse(localStorage.getItem('truegames.session.v1')).token);
+    await p.waitForSelector('text=angemeldet als Käse Kai');
+    // Benutzername füllt den Namen der neuen Partie vor
+    await p.goto(base + '/#/neu');
+    out.prefill = await p.locator('input[maxlength="16"]').first().inputValue();
     if (shots) await p.screenshot({ path: `${shots}/auth-start.png`, fullPage: true });
     // Konto-Partien in „Meine Partien“
     await p.goto(base + '/#/partien');
@@ -93,7 +97,7 @@ try {
     await ctx.close();
   }
   failed = !(out.hiddenWithoutId && out.redirect.client === 'kaesekaestchen' && out.redirect.challenge === 43 && out.redirect.path === '/login'
-    && out.exchangeVerifier >= 43 && out.hashClean && out.token === 'tok1' && out.accountGames && out.logout && out.device === 'pid2' && !out.errors.length);
+    && out.exchangeVerifier >= 43 && out.hashClean && out.token === 'tok1' && out.prefill === 'Käse Kai' && out.accountGames && out.logout && out.device === 'pid2' && !out.errors.length);
 } catch (e) {
   failed = true;
   out.exception = e.message.split('\n')[0];

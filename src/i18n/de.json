@@ -209,5 +209,7 @@
   "auth.logout": "Abmelden",
   "auth.games": "Melde dich an, um hier auch die Partien von deinen anderen Geräten zu sehen.",
   "auth.lobby": "Gast-Partie: Dein Platz gilt nur in diesem Browser. Mit Anmeldung gilt er auf allen deinen Geräten.",
-  "info.privacy.account": "Anmeldung (freiwillig): Der Anmeldedienst TrueGames speichert eine zufällige Konto-ID, Hashes deiner Anmeldungen und die öffentlichen Schlüssel deiner Passkeys. Käsekästchen erhält nur ein Pseudonym und speichert es bei deinen Plätzen und in „Meine Partien“. Das Sitzungs-Token liegt 30 Tage in diesem Browser. „Abmelden“ löscht es, „Konto verwalten“ löscht das Konto."
+  "info.privacy.account": "Anmeldung (freiwillig): Der Anmeldedienst TrueGames speichert eine zufällige Konto-ID, Hashes deiner Anmeldungen und die öffentlichen Schlüssel deiner Passkeys, dazu optional deinen Benutzernamen. Käsekästchen erhält ein Pseudonym und den Benutzernamen; den Namen nutzt es nur als Vorschlag in diesem Browser. Das Pseudonym speichert es bei deinen Plätzen und in „Meine Partien“. Das Sitzungs-Token liegt 30 Tage in diesem Browser. „Abmelden“ löscht es, „Konto verwalten“ löscht das Konto.",
+  "auth.inAs": "Du bist angemeldet als {name}.",
+  "auth.noName": "Tipp: Mit einem Benutzernamen auf der Kontoseite ist dein Name in jeder Partie schon ausgefüllt."
 }

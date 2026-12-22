@@ -127,12 +127,18 @@ function screenStart() {
 // ---------- Anmeldung ----------
 
 /** Zeile auf dem Start: angemeldet oder „Anmelden“. Nur sichtbar, wenn das Spiel an truegames-id gebunden ist. */
+/** Benutzername aus dem TrueGames-Konto (Vorschlag für den Namen pro Partie) oder ''. */
+function accountName() {
+  return (authCfg.enabled && auth.user()?.name) || '';
+}
+
 function accountRow() {
   if (!authCfg.enabled) return null;
   const user = auth.user();
   if (!user) return h('div', { class: 'card stack account' }, h('p', { class: 'muted' }, t('auth.why')), h('a', { class: 'btn', href: '#/anmelden' }, t('auth.login')));
   return h('div', { class: 'card stack account' },
-    h('p', {}, t('auth.in')),
+    h('p', {}, user.name ? t('auth.inAs', { name: user.name }) : t('auth.in')),
+    !user.name && h('p', { class: 'muted' }, t('auth.noName')),
     h('div', { class: 'row' },
       h('a', { class: 'btn small', href: new URL('/konto', authCfg.idUrl).toString(), rel: 'noopener' }, t('auth.account')),
       h('button', { class: 'btn small', type: 'button', onclick: () => { auth.logout(); room?.kind === 'remote' && room.close(); room = null; route(); } }, t('auth.logout'))));
@@ -290,7 +296,7 @@ function newDraft() {
     border: true,
     undo: false,
     first: 'random',
-    seats: [{ kind: 'here', name: last[0] || t('new.seat.default', { n: 1 }) }, { kind: 'ai', level: 2 }],
+    seats: [{ kind: 'here', name: accountName() || last[0] || t('new.seat.default', { n: 1 }) }, { kind: 'ai', level: 2 }],
   };
 }
 
@@ -874,7 +880,7 @@ function screenLobby(r) {
   const msg = h('p', { class: 'muted', role: 'alert' });
   const body = h('div', { class: 'stack' });
   const chip = (label, onclick) => h('button', { class: 'btn small', type: 'button', onclick }, label);
-  let joinName = (settings.names || [])[0] || '';
+  let joinName = accountName() || (settings.names || [])[0] || '';
 
   const render = () => {
     if (r.status !== 'lobby') { offs.forEach((o) => o()); screenGame(r); return; }
@@ -1004,7 +1010,11 @@ function route() {
 async function main() {
   await loadLang(pickLang(store.get('lang', null), navigator.languages || [navigator.language]));
   authCfg = await auth.config();
-  if (authCfg.enabled) auth.refresh().catch(() => {});
+  // force: einmal pro Start bei truegames-id prüfen, damit ein neuer Benutzername sofort ankommt
+  if (authCfg.enabled && auth.user()) {
+    const before = auth.user().name;
+    auth.refresh({ force: true }).then((u) => { if ((u?.name ?? null) !== before && location.hash.replace(/^#/, '').split('?')[0] in { '': 1, '/': 1 }) route(); }).catch(() => {});
+  }
   addEventListener('hashchange', route);
   dark.addEventListener('change', () => { if (location.hash === '#/spiel') route(); });
   route();

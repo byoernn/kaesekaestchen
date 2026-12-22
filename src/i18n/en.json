@@ -209,5 +209,7 @@
   "auth.logout": "Sign out",
   "auth.games": "Sign in to also see the games from your other devices here.",
   "auth.lobby": "Guest game: your seat works only in this browser. With an account it works on all your devices.",
-  "info.privacy.account": "Sign-in (optional): the TrueGames sign-in service stores a random account ID, hashes of your sign-ins and the public keys of your passkeys. Dots and Boxes receives only a pseudonym and stores it with your seats and in “My games”. The session token stays in this browser for 30 days. “Sign out” deletes it, “Manage account” deletes the account."
+  "info.privacy.account": "Sign-in (optional): the TrueGames sign-in service stores a random account ID, hashes of your sign-ins and the public keys of your passkeys, plus your username if you set one. Dots and Boxes receives a pseudonym and the username; it uses the name only as a suggestion in this browser. The pseudonym is stored with your seats and in “My games”. The session token stays in this browser for 30 days. “Sign out” deletes it, “Manage account” deletes the account.",
+  "auth.inAs": "You are signed in as {name}.",
+  "auth.noName": "Tip: set a username on the account page and your name is filled in for every game."
 }

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.7.0 – 22.12.2026
+
+- Kern v0.5.0: Benutzername aus dem TrueGames-Konto. Käsekästchen füllt damit den Namen für neue Partien und beim Beitreten vor. Man kann ihn pro Partie ändern, so wie Gäste ihren Namen eintippen.
+- Startseite: „Du bist angemeldet als …“, ohne Benutzername ein Tipp zur Kontoseite. Beim Start holt das Spiel den aktuellen Namen.
+
 ## 0.6.2 – 22.12.2026
 
 - Kern v0.4.3: Auch Partien mit Anmeldung enden nach 7 Tagen ohne Zug. Texte zur Anmeldung angepasst.

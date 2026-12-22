@@ -175,6 +175,8 @@ Den Ablauf beschreibt [Architektur von truegames-core](https://github.com/byoern
 | Schlüssel | Inhalt |
 | --- | --- |
 | `kk.v1.settings` | Anzeige, Ton, Vibration, Zug bestätigen, Muster, zuletzt benutzte Namen |
+
+Namen pro Partie: Jede Person gibt für jede Partie einen Namen ein, auch Gäste über den Einladungslink. Mit Anmeldung füllt das Spiel den Benutzernamen aus dem TrueGames-Konto vor; sonst den zuletzt benutzten Namen.
 | `kk.v1.local` | Laufende lokale Partien (Zustand, Zugliste) |
 | `kk.v1.session` | Sitzungs-Token der Anmeldung |
 | `kk.v1.guest` | Sitz-Schlüssel der eigenen Gastsitze, pro Partie-Code |
