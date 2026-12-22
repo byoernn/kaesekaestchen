@@ -1,0 +1,20 @@
+// Service Worker: Offline-Betrieb. Cache-first für eigene Dateien, Version im Namen.
+const CACHE = 'kk-v0.1.0';
+const FILES = [
+  './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg',
+  'fonts/patrick-hand-latin.woff2', 'fonts/patrick-hand-latin-ext.woff2',
+  'src/ui/app.js', 'src/ui/board.js', 'src/ui/store.js', 'src/ui/names.js',
+  'src/rules/rules.js', 'src/rules/shape.js', 'src/rules/topology.js', 'src/shapes/shapes.js',
+  'src/i18n/i18n.js', 'src/i18n/de.json', 'src/i18n/en.json',
+];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+});

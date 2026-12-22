@@ -10,4 +10,7 @@ Stand: 22.12.2026
 
 ## Offene Punkte
 
-- Keine. Die Punkte zu Kern und Anmeldung stehen in `truegames-core/docs/README.md`.
+- [ ] Feld auf kleinen Handys: Mini-Karte bei Punktabstand unter 36 px fehlt noch (Zoom und „Zug bestätigen“ unter 28 px sind da).
+- [ ] Regeln mit Animationen: M1 zeigt die Regeln nur als Text.
+- [ ] Tafel-Modus: Kratzgeräusch (Option, Standard aus) fehlt noch.
+- Die Punkte zu Kern und Anmeldung stehen in `truegames-core/docs/README.md`.

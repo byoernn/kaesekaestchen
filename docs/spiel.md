@@ -268,7 +268,7 @@ test/         Regeln, Formen, KI, Plugin, E2E
 ## 8. Meilensteine
 
 1. **M0** Design abgenommen, offene Fragen beantwortet. Erledigt am 22.12.2026.
-2. **M1** Regeln und Feld: Regelmodul mit Formen, Zugzwang, Aussetzen und Rückgängig, Formgenerator, Vorlagen, Spielfeld, Optik, Touch, Texte auf Deutsch und Englisch.
+2. **M1** Regeln und Feld: Regelmodul mit Formen, Zugzwang, Aussetzen und Rückgängig, Formgenerator, Vorlagen, Spielfeld, Optik, Touch, Texte auf Deutsch und Englisch. Erledigt am 22.12.2026; nur Sitze „Hier“, Spielstand ohne Kern direkt im `localStorage`.
 3. **M2** truegames-core v0.1 mit `LocalRoom`: Kern-Ablauf im Browser, Client-Schnittstelle, Testkit; Käsekästchen läuft lokal mit Hier- und KI-Sitzen.
 4. **M3** KI: vier Stufen im Web Worker, Stärketests bestanden.
 5. **M3a** `truegames-id`: Passkey, Google, Microsoft, Discord, GitHub, Geräte-Code, Kontoseite. Anbieter-Zugänge legt der Inhaber an.
