@@ -71,7 +71,7 @@
   "result.rematch.same": "Rematch, same shape",
   "result.view": "View board",
   "rules.title": "Rules",
-  "rules.body": "On your turn, draw a line between two neighbouring dots. A line counts for every box it touches. If you close one or two boxes, you take them and move again at once. Closing is optional. With 'must move' you have to draw a line; the game ends when all boxes are taken. Without it you may pass; if everyone passes in a row, the game ends. Most boxes wins.",
+  "rules.body": "On your turn, draw a line between two neighbouring dots. A line counts for every box it touches. If you close one or two boxes, you take them and move again at once. Closing is optional. With 'must move' you have to draw a line; the game ends when all boxes are taken. Without it you may pass; if everyone passes in a row, the game ends. Most boxes wins. With “Border pre-drawn” (default) the lines on the outline and around holes are drawn from the start.",
   "info.title": "Info",
   "info.language": "Language",
   "info.marking": "Mark boxes with",
@@ -189,5 +189,6 @@
   "info.privacy.title": "Privacy",
   "info.privacy.online": "Online games are stored on this game's server (Cloudflare). It stores only seat names, moves and a hash of your seat key. The server deletes a game 7 days after it ends or after 7 days without a move. Against abuse it counts requests per address. For this it keeps only a hash of the address with a secret salt that changes daily; counters last one hour, and the server deletes old entries regularly.",
   "info.privacy.storage": "The game uses no cookies. On this device it keeps settings, games, seat keys and achievements in the browser's local storage. “Delete all data” removes everything.",
-  "start.join.go": "Join"
+  "start.join.go": "Join",
+  "new.border": "Border pre-drawn"
 }

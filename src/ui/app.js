@@ -194,6 +194,7 @@ function newDraft() {
     size: 'normal',
     seed: Math.floor(Math.random() * 1e9),
     zugzwang: true,
+    border: true,
     undo: false,
     first: 'random',
     seats: [{ kind: 'here', name: last[0] || t('new.seat.default', { n: 1 }) }, { kind: 'ai', level: 2 }],
@@ -295,6 +296,7 @@ function screenNew() {
       ),
       h('div', { class: 'card' },
         h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.zugzwang, onchange: (e) => { d.zugzwang = e.target.checked; } }), t('new.zugzwang')),
+        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.border !== false, onchange: (e) => { d.border = e.target.checked; } }), t('new.border')),
         h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.undo, onchange: (e) => { d.undo = e.target.checked; } }), t('new.undo')),
         h('div', { class: 'row' },
           h('span', {}, t('new.first') + ':'),
@@ -332,7 +334,7 @@ async function startFromDraft(shape) {
   store.set('settings', settings);
   try {
     room?.close();
-    room = await core.createRoom({ options: { shape, zugzwang: d.zugzwang, undo: d.undo, first: d.first === 'seat1' ? 'seat1' : 'random', source: d.source, size: d.size }, seats });
+    room = await core.createRoom({ options: { shape, zugzwang: d.zugzwang, border: d.border !== false, undo: d.undo, first: d.first === 'seat1' ? 'seat1' : 'random', source: d.source, size: d.size }, seats });
   } catch (e) {
     return err(e.code || 'network');
   }

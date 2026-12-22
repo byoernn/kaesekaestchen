@@ -4,6 +4,8 @@ import { topology } from './topology.js';
 import { validateShape } from './shape.js';
 
 export const FREE = -1;
+/** Strich am Umriss oder an einem Loch, ab Start gezogen (Option „Rand vorgezeichnet“). Gehört niemandem. */
+export const BORDER = -2;
 
 /**
  * Neue Partie anlegen.
@@ -14,7 +16,7 @@ export const FREE = -1;
  * @param {boolean} [p.undo=false] Option Rückgängig
  * @param {number} [p.first=0] Sitz, der beginnt
  */
-export function createGame({ shape, players, zugzwang = true, undo = false, first = 0 }) {
+export function createGame({ shape, players, zugzwang = true, undo = false, first = 0, border = false }) {
   const err = validateShape(shape, players);
   if (err) throw new Error(err);
   if (!Number.isInteger(players) || players < 2 || players > 16) throw new Error('bad_players');
@@ -24,7 +26,7 @@ export function createGame({ shape, players, zugzwang = true, undo = false, firs
     w: shape.w,
     h: shape.h,
     cells: shape.cells,
-    edges: new Array(topo.edges.length).fill(FREE),
+    edges: topo.edges.map((e) => (border && e.boxes.length === 1 ? BORDER : FREE)),
     boxes: new Array(topo.boxes.length).fill(FREE),
     order,
     turn: first,

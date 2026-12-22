@@ -14,6 +14,7 @@ Gespielt wird auf einem Feld aus Blöcken (Kästchen) auf Karopapier, das jede b
 
 1. **Reihenfolge:** reihum in Sitzreihenfolge. Wer beginnt, wird gelost (Option: Sitz 1).
 2. **Striche:** Jede Rasterkante, die an mindestens ein Kästchen des Feldes grenzt, ist ein möglicher Strich. Ein Strich zählt immer für alle Kästchen, an die er grenzt: Liegt er zwischen zwei Feldkästchen, gilt er für beide und kann beide auf einmal schließen. Nur auf dem Umriss der Form oder am Rand eines Lochs grenzt er an ein einziges Feldkästchen, weil auf der anderen Seite kein Kästchen zum Feld gehört.
+   **Rand vorgezeichnet** (Option, Standard an): Diese Randstriche sind ab Start gezogen und gehören niemandem. Ein Eckkästchen braucht dann nur noch zwei Striche. So kommt das Spiel schneller zum ersten Kästchen. Wunsch des Inhabers vom 22.12.2026.
 3. **Extrazug:** Schließt ein Strich mindestens ein Kästchen, ist dieselbe Person sofort wieder dran.
 4. **Aussetzen** (nur ohne Zugzwang): Statt eines Strichs darf man aussetzen, auch im Extrazug. Setzen alle noch spielenden Personen nacheinander einmal aus, ohne dass dazwischen ein Strich fällt, endet die Partie. Noch offene Kästchen bleiben leer.
 5. **Zugzwang** (Option, Standard an): Wer dran ist, muss einen Strich setzen; Aussetzen ist nicht erlaubt. Ob man ein offenes Kästchen schließt oder liegen lässt, entscheidet man weiterhin selbst. Die Partie endet dann erst, wenn alle Kästchen vergeben sind. Das ist das klassische Käsekästchen.
@@ -43,6 +44,7 @@ Zielgröße: etwa 12 Kästchen pro Person (24 zu zweit, 48 zu viert, 96 zu acht,
 | Form | Vorlage, Zufall, eigene Form | Zufall |
 | Größe | klein, normal, groß (nicht bei eigener Form) | normal |
 | Zugzwang (kein Aussetzen) | an, aus | an |
+| Rand vorgezeichnet | an, aus | an |
 | Rückgängig (zum Üben) | an, aus | aus |
 | Erste Person | Los, Sitz 1 | Los |
 | Kästchen markieren | Schraffur, Anfangsbuchstabe (pro Gerät) | Schraffur |

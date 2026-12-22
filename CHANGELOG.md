@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.5.1 – 22.12.2026
+
+- Neue Option „Rand vorgezeichnet“ (Standard an): Striche am Umriss und an Löchern sind ab Start gezogen. Ein Eckkästchen braucht nur noch zwei Striche.
+- Plugin 1.1.0. Gespeicherte und laufende Partien ohne diese Option spielen unverändert weiter.
+
 ## 0.5.0 – 22.12.2026
 
 - M5 (Teil 1, ohne Anmeldung), Kern v0.3.1.

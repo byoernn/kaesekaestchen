@@ -1,6 +1,6 @@
 // Spielfeld als SVG: Karopapier, Punkte, Striche mit Handzeichnung, Schraffur, Touch.
 import { topology } from '../rules/topology.js';
-import { FREE } from '../rules/rules.js';
+import { FREE, BORDER } from '../rules/rules.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 0.7;
@@ -130,6 +130,7 @@ export function createBoard(svg, opt) {
     });
     state.edges.forEach((owner, i) => {
       if (owner === FREE) return;
+      if (owner === BORDER) { el('path', { d: strokePath(topo.edges[i], i), class: 'stroke border' }, edgeLayer); return; }
       const p = el('path', { d: strokePath(topo.edges[i], i), class: 'stroke', stroke: colors[owner] }, edgeLayer);
       if (i === lastDrawn) { p.classList.add('fresh'); lastDrawn = -1; }
     });

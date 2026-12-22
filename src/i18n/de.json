@@ -71,7 +71,7 @@
   "result.rematch.same": "Revanche, gleiche Form",
   "result.view": "Feld ansehen",
   "rules.title": "Regeln",
-  "rules.body": "Wer dran ist, zieht einen Strich zwischen zwei benachbarten Punkten. Ein Strich zählt für alle Kästchen, an die er grenzt. Wer ein oder zwei Kästchen schließt, bekommt sie und zieht sofort noch einmal. Schließen ist freiwillig. Mit Zugzwang muss man einen Strich setzen; die Partie endet, wenn alle Kästchen vergeben sind. Ohne Zugzwang darf man aussetzen; setzen alle nacheinander aus, endet die Partie. Wer die meisten Kästchen hat, gewinnt.",
+  "rules.body": "Wer dran ist, zieht einen Strich zwischen zwei benachbarten Punkten. Ein Strich zählt für alle Kästchen, an die er grenzt. Wer ein oder zwei Kästchen schließt, bekommt sie und zieht sofort noch einmal. Schließen ist freiwillig. Mit Zugzwang muss man einen Strich setzen; die Partie endet, wenn alle Kästchen vergeben sind. Ohne Zugzwang darf man aussetzen; setzen alle nacheinander aus, endet die Partie. Wer die meisten Kästchen hat, gewinnt. Mit „Rand vorgezeichnet“ (Standard) sind die Striche am Umriss und an Löchern ab Start gezogen.",
   "info.title": "Info",
   "info.language": "Sprache",
   "info.marking": "Kästchen markieren",
@@ -189,5 +189,6 @@
   "info.privacy.title": "Datenschutz",
   "info.privacy.online": "Online-Partien liegen auf dem Server dieses Spiels (Cloudflare). Gespeichert sind nur die Namen der Plätze, die Züge und ein Hash deines Platz-Schlüssels. Der Server löscht eine Partie 7 Tage nach dem Ende oder nach 7 Tagen ohne Zug. Gegen Missbrauch zählt er Anfragen pro Adresse. Dafür speichert er nur einen Hash der Adresse mit geheimem, täglich wechselndem Salz; die Zähler gelten eine Stunde, alte Einträge löscht der Server regelmäßig.",
   "info.privacy.storage": "Das Spiel nutzt keine Cookies. Auf diesem Gerät speichert es Einstellungen, Partien, Platz-Schlüssel und Erfolge im lokalen Speicher des Browsers. „Alle Daten löschen“ entfernt alles.",
-  "start.join.go": "Beitreten"
+  "start.join.go": "Beitreten",
+  "new.border": "Rand vorgezeichnet"
 }

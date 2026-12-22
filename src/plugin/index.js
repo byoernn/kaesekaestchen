@@ -9,7 +9,7 @@ function fail(code) {
 
 const plugin = {
   id: 'kaesekaestchen',
-  version: '1.0.0',
+  version: '1.1.0',
   api: 1,
   mode: 'turn',
   players: { min: 2, max: 16 },
@@ -23,6 +23,7 @@ const plugin = {
       shape: { w: shape.w, h: shape.h, cells: shape.cells },
       zugzwang: raw.zugzwang !== false,
       undo: raw.undo === true,
+      border: raw.border !== false,
       first: raw.first === 'seat1' ? 'seat1' : 'random',
       source: ['random', 'template', 'custom'].includes(raw.source) ? raw.source : 'random',
       size: ['small', 'normal', 'large'].includes(raw.size) ? raw.size : 'normal',
@@ -31,7 +32,7 @@ const plugin = {
 
   setup({ options, seats, rng }) {
     const first = options.first === 'seat1' ? 0 : Math.floor(rng() * seats.length);
-    return createGame({ shape: options.shape, players: seats.length, zugzwang: options.zugzwang, undo: options.undo, first });
+    return createGame({ shape: options.shape, players: seats.length, zugzwang: options.zugzwang, undo: options.undo, first, border: options.border === true });
   },
 
   activeSeats(state) {
