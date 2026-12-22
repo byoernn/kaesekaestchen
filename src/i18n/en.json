@@ -193,7 +193,7 @@
   "new.border": "Border pre-drawn",
   "auth.title": "Sign in",
   "auth.login": "Sign in",
-  "auth.why": "With an account you continue your online games on all devices, and they do not expire after 7 days.",
+  "auth.why": "With an account you continue your online games on all your devices.",
   "auth.privacy": "Sign-in runs through TrueGames. We store no name and no email address. Dots and Boxes sees only its own pseudonym.",
   "auth.code": "Sign in with a code (e.g. in the app)",
   "auth.code.step1": "1. On a device with a browser, open:",
@@ -208,6 +208,6 @@
   "auth.account": "Manage account",
   "auth.logout": "Sign out",
   "auth.games": "Sign in to also see the games from your other devices here.",
-  "auth.lobby": "Guest game: it works only in this browser and ends after 7 days without a move. With an account it does not.",
+  "auth.lobby": "Guest game: your seat works only in this browser. With an account it works on all your devices.",
   "info.privacy.account": "Sign-in (optional): the TrueGames sign-in service stores a random account ID, hashes of your sign-ins and the public keys of your passkeys. Dots and Boxes receives only a pseudonym and stores it with your seats and in “My games”. The session token stays in this browser for 30 days. “Sign out” deletes it, “Manage account” deletes the account."
 }

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.2 – 22.12.2026
+
+- Kern v0.4.3: Auch Partien mit Anmeldung enden nach 7 Tagen ohne Zug. Texte zur Anmeldung angepasst.
+
 ## 0.6.1 – 22.12.2026
 
 - Anmeldung eingeschaltet: Service-Bindung an `truegames-id` und `ID_URL` in `wrangler.toml`. Secrets `SESSION_SECRET` und `TG_SALT` sind in Cloudflare gesetzt. Zum Start gibt es nur Passkeys.

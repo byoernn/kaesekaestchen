@@ -193,7 +193,7 @@
   "new.border": "Rand vorgezeichnet",
   "auth.title": "Anmelden",
   "auth.login": "Anmelden",
-  "auth.why": "Mit Anmeldung spielst du deine Online-Partien auf allen Geräten weiter, und sie verfallen nicht nach 7 Tagen.",
+  "auth.why": "Mit Anmeldung spielst du deine Online-Partien auf allen deinen Geräten weiter.",
   "auth.privacy": "Die Anmeldung läuft über TrueGames. Wir speichern keinen Namen und keine E-Mail-Adresse. Käsekästchen sieht nur ein eigenes Pseudonym.",
   "auth.code": "Mit Code anmelden (z. B. in der App)",
   "auth.code.step1": "1. Öffne auf einem Gerät mit Browser:",
@@ -208,6 +208,6 @@
   "auth.account": "Konto verwalten",
   "auth.logout": "Abmelden",
   "auth.games": "Melde dich an, um hier auch die Partien von deinen anderen Geräten zu sehen.",
-  "auth.lobby": "Gast-Partie: Sie gilt nur in diesem Browser und endet nach 7 Tagen ohne Zug. Mit Anmeldung nicht.",
+  "auth.lobby": "Gast-Partie: Dein Platz gilt nur in diesem Browser. Mit Anmeldung gilt er auf allen deinen Geräten.",
   "info.privacy.account": "Anmeldung (freiwillig): Der Anmeldedienst TrueGames speichert eine zufällige Konto-ID, Hashes deiner Anmeldungen und die öffentlichen Schlüssel deiner Passkeys. Käsekästchen erhält nur ein Pseudonym und speichert es bei deinen Plätzen und in „Meine Partien“. Das Sitzungs-Token liegt 30 Tage in diesem Browser. „Abmelden“ löscht es, „Konto verwalten“ löscht das Konto."
 }
