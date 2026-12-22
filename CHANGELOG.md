@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.6.0 – 22.12.2026
+
+- M3a im Spiel, Kern v0.4.1: Anmeldung über `truegames-id` (Weiterleitung mit PKCE, Rücksprung `#/anmeldung`), Anmelden mit Code für die App, Abmelden, Link zur Kontoseite.
+- Angemeldet: Online-Plätze gelten auf allen Geräten. Gastplätze dieses Browsers gehen beim Öffnen der Partie ans Konto über. „Meine Partien“ zeigt auch Partien von anderen Geräten. Partien nur mit Angemeldeten verfallen nicht nach 7 Tagen.
+- Lobby: Hinweis auf Gast-Partie mit Knopf „Anmelden“. Datenschutzhinweis um die Anmeldung ergänzt.
+- Die Anmeldung erscheint erst, wenn der Worker an `truegames-id` gebunden ist (`/api/v1/auth/config`). Bis dahin bleibt alles wie in 0.5.2.
+- E2E-Test `test/e2e/auth.mjs` mit nachgebautem `truegames-id`.
+
 ## 0.5.2 – 22.12.2026
 
 - Vorgezeichneter Rand als durchgehende Linie: gerade Stücke zusammengefasst, Ecken ohne Bruch. Die gestrichelte Umrisslinie entfällt, wenn der Rand vorgezeichnet ist.

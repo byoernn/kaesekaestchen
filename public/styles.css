@@ -172,6 +172,8 @@ svg.board .letter { font-family: var(--hand); font-size: 0.62px; text-anchor: mi
 /* Online */
 .status.offline { opacity: 0.6; font-style: italic; }
 .code { font-size: 1.4em; letter-spacing: 0.15em; }
+.card.account { margin-top: 16px; }
+.code.big { font-size: 2em; text-align: center; font-weight: 700; }
 
 /* Kurzreaktionen, Erfolge, Code-Eingabe */
 .toast { min-height: 1.4em; text-align: center; opacity: 0; transition: opacity 0.3s; font-weight: bold; }

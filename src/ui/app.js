@@ -2,7 +2,7 @@
 // Sitze „Hier“ und „KI“ laufen lokal (LocalRoom). Ein Sitz „Einladen“ macht eine Online-Partie (RemoteRoom).
 import { t, setCatalog, pickLang, currentLang, LANGS } from '../i18n/i18n.js';
 import { scores } from '../rules/rules.js';
-import { createCore } from '../../vendor/truegames-core/client/index.js';
+import { createCore, createAuth } from '../../vendor/truegames-core/client/index.js';
 import plugin from '../plugin/index.js';
 import { LEVEL_NAMES } from '../ai/ai.js';
 import { validateShape, shapeCells, shapeFromCells } from '../rules/shape.js';
@@ -62,7 +62,9 @@ function forgetOnline(code) {
   store.set('online', all);
 }
 
-const core = createCore({ plugin, pluginUrl: new URL('../plugin/index.js', import.meta.url) });
+const auth = createAuth();
+let authCfg = { enabled: false };
+const core = createCore({ plugin, pluginUrl: new URL('../plugin/index.js', import.meta.url), auth });
 
 function aiName(level) {
   return t('seat.ai.name', { name: t(`ai.${LEVEL_NAMES[level - 1]}`) });
@@ -117,8 +119,86 @@ function screenStart() {
         h('a', { class: 'btn', href: '#/regeln' }, t('start.rules')),
         h('a', { class: 'btn', href: '#/info' }, t('start.info')),
       ),
+      accountRow(),
     ),
   );
+}
+
+// ---------- Anmeldung ----------
+
+/** Zeile auf dem Start: angemeldet oder „Anmelden“. Nur sichtbar, wenn das Spiel an truegames-id gebunden ist. */
+function accountRow() {
+  if (!authCfg.enabled) return null;
+  const user = auth.user();
+  if (!user) return h('div', { class: 'card stack account' }, h('p', { class: 'muted' }, t('auth.why')), h('a', { class: 'btn', href: '#/anmelden' }, t('auth.login')));
+  return h('div', { class: 'card stack account' },
+    h('p', {}, t('auth.in')),
+    h('div', { class: 'row' },
+      h('a', { class: 'btn small', href: new URL('/konto', authCfg.idUrl).toString(), rel: 'noopener' }, t('auth.account')),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { auth.logout(); room?.kind === 'remote' && room.close(); room = null; route(); } }, t('auth.logout'))));
+}
+
+function screenLogin() {
+  const back = sessionStorage.getItem('kk.back') || '#/';
+  const msg = h('p', { class: 'muted', role: 'alert' });
+  const codeBox = h('div', { class: 'stack' });
+  let pending = null;
+  const leave = () => { pending?.cancel(); pending = null; };
+  const device = async () => {
+    leave();
+    msg.textContent = '';
+    try {
+      pending = await auth.device();
+      codeBox.replaceChildren(
+        h('p', {}, t('auth.code.step1')),
+        h('p', {}, h('b', {}, pending.url.replace(/^https:\/\//, ''))),
+        h('p', {}, t('auth.code.step2')),
+        h('p', { class: 'code big', 'aria-live': 'polite' }, pending.userCode),
+        h('p', { class: 'muted' }, t('auth.code.wait')));
+      await pending.done;
+      pending = null;
+      room?.kind === 'remote' && room.close();
+      room = null;
+      location.hash = back;
+    } catch (e) {
+      if (e.message !== 'cancelled') { codeBox.replaceChildren(); msg.textContent = t(e.message === 'expired' ? 'auth.code.expired' : 'error.network'); }
+    }
+  };
+  app.replaceChildren(
+    h('div', { class: 'page' },
+      h('h1', {}, t('auth.title')),
+      h('div', { class: 'card stack' },
+        h('p', {}, t('auth.why')),
+        h('p', { class: 'muted' }, t('auth.privacy')),
+        h('button', { class: 'btn primary', type: 'button', onclick: () => auth.login({ back }).catch(() => { msg.textContent = t('error.network'); }) }, t('auth.login')),
+        h('button', { class: 'btn', type: 'button', onclick: device }, t('auth.code')),
+        msg, codeBox),
+      h('a', { class: 'btn', href: back, onclick: leave }, t('info.back')),
+    ),
+  );
+  addEventListener('hashchange', leave, { once: true });
+}
+
+async function screenAuthReturn(query) {
+  app.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, t('auth.busy'))));
+  try {
+    const { back } = await auth.complete(new URLSearchParams(query));
+    history.replaceState(null, '', location.pathname + back);
+    announce(t('auth.done'));
+    route();
+  } catch (e) {
+    app.replaceChildren(h('div', { class: 'page stack' },
+      h('h1', {}, t('auth.title')),
+      h('p', {}, t('auth.failed')),
+      h('a', { class: 'btn', href: '#/anmelden' }, t('auth.retry')),
+      h('a', { class: 'btn', href: '#/' }, t('info.back'))));
+  }
+}
+
+/** „Anmelden“-Knopf für Online-Bildschirme; merkt sich, wohin es danach geht. */
+function loginButton(cls = 'btn small') {
+  if (!authCfg.enabled || auth.user()) return null;
+  return h('a', { class: cls, href: '#/anmelden', onclick: () => sessionStorage.setItem('kk.back', location.hash || '#/') }, t('auth.login'));
 }
 
 function joinByCode(label = t('start.join')) {
@@ -160,12 +240,25 @@ function screenGames() {
   });
   list.replaceChildren(...rows);
   if (!rows.length) list.append(h('p', { class: 'muted' }, t('games.none')));
+  // Angemeldet: Partien von anderen Geräten nachladen und einmal neu zeichnen.
+  if (auth.user() && !screenGames.synced) {
+    screenGames.synced = true;
+    auth.myGames().then((games) => {
+      let added = false;
+      for (const g of games) {
+        const cur = known[g.code];
+        if (!cur || cur.mine.join() !== g.seats.join()) { rememberOnline(g.code, g.seats); added = true; }
+      }
+      if (added && location.hash === '#/partien') screenGames();
+    }).catch(() => {}).finally(() => { setTimeout(() => { screenGames.synced = false; }, 0); });
+  }
   Promise.allSettled(pending).then(() => { if (!list.children.length) list.append(h('p', { class: 'muted' }, t('games.none'))); });
   app.replaceChildren(
     h('div', { class: 'page' },
       h('h1', {}, t('games.title')),
       h('div', { class: 'card stack' }, list),
       h('div', { class: 'card stack' }, h('h2', {}, t('start.join')), joinByCode(t('start.join.go'))),
+      authCfg.enabled && !auth.user() && h('div', { class: 'card stack' }, h('p', { class: 'muted' }, t('auth.games')), loginButton('btn')),
       statsCard(),
       h('a', { class: 'btn', href: '#/' }, t('game.quit')),
     ),
@@ -771,6 +864,7 @@ async function screenOnline(code) {
     }
     if (location.hash.toUpperCase() !== `#/P/${code}`) return;
   }
+  if (auth.user()) r.claimAll();
   if (r.status !== 'lobby') return screenGame(r);
   screenLobby(r);
 }
@@ -807,6 +901,8 @@ function screenLobby(r) {
           h('p', { class: 'muted' }, t('lobby.start.hint')),
           h('button', { class: 'btn primary', type: 'button', onclick: () => r.begin() }, t('lobby.start')))
         : mineAny && h('p', { class: 'muted' }, t('lobby.wait')),
+      r.info().spontan !== false && authCfg.enabled && !auth.user() && h('p', { class: 'muted' }, t('auth.lobby')),
+      loginButton(),
     ].filter(Boolean));
   };
 
@@ -873,6 +969,7 @@ function screenInfo() {
         h('p', {}, t('info.privacy')),
         h('p', {}, t('info.privacy.online')),
         h('p', {}, t('info.privacy.storage')),
+        authCfg.enabled && h('p', {}, t('info.privacy.account')),
         h('p', {}, t('info.age')),
         h('p', { class: 'muted' }, t('info.licenses')),
         h('button', {
@@ -888,8 +985,11 @@ function screenInfo() {
 // ---------- Router ----------
 
 function route() {
-  const path = location.hash.replace(/^#/, '') || '/';
+  const raw = location.hash.replace(/^#/, '') || '/';
+  const [path, query = ''] = raw.split('?');
   window.scrollTo(0, 0);
+  if (path === '/anmeldung') return screenAuthReturn(query);
+  if (path === '/anmelden') return screenLogin();
   if (path === '/neu') return screenNew();
   if (path === '/form') return screenEditor();
   if (path === '/spiel') return screenGame();
@@ -903,6 +1003,8 @@ function route() {
 
 async function main() {
   await loadLang(pickLang(store.get('lang', null), navigator.languages || [navigator.language]));
+  authCfg = await auth.config();
+  if (authCfg.enabled) auth.refresh().catch(() => {});
   addEventListener('hashchange', route);
   dark.addEventListener('change', () => { if (location.hash === '#/spiel') route(); });
   route();

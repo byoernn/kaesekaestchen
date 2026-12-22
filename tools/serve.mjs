@@ -43,6 +43,11 @@ if (!process.env.OFFLINE) {
 }
 
 const server = createServer(async (req, res) => {
+  // Ohne Miniflare: Anmeldung ausgeschaltet melden, statt 404 (sonst Fehler in der Konsole).
+  if (!api && req.url === '/api/v1/auth/config') {
+    res.writeHead(200, { 'content-type': 'application/json' }).end('{"enabled":false,"idUrl":null,"client":"kaesekaestchen"}');
+    return;
+  }
   if (api && req.url.startsWith('/api/')) {
     const up = httpRequest({ host: api.hostname, port: api.port, path: req.url, method: req.method, headers: { ...req.headers, host: api.host } }, (r) => {
       res.writeHead(r.statusCode, r.headers);
