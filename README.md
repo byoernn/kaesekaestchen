@@ -12,7 +12,7 @@ npm start       # Entwicklungs-Server auf http://localhost:8080/
 npm run e2e     # Browser-Test mit Playwright
 ```
 
-Einzige Abhängigkeit ist `truegames-core` (privates Repo, per Commit festgelegt). `npm install` braucht deshalb Lesezugriff auf `byoernn/truegames-core`. Kein Build-Schritt: Der Entwicklungs-Server liefert `public/` als Wurzel, `src/` unter `/src` und den Kern unter `/vendor/truegames-core` aus.
+Einzige Abhängigkeit ist `truegames-core` (öffentliches Repo, per Tag festgelegt). Kein Build-Schritt: Der Entwicklungs-Server liefert `public/` als Wurzel, `src/` unter `/src` und den Kern unter `/vendor/truegames-core` aus.
 
 - Online-Teil: [truegames-core](https://github.com/byoernn/truegames-core)
 - Doku: [docs/README.md](docs/README.md)

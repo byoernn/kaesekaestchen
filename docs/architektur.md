@@ -100,7 +100,7 @@ Siehe Tests in [spiel.md](spiel.md), Kapitel 7.
 
 | Risiko | Gegenmaßnahme |
 | --- | --- |
-| Privates Kern-Repo | Workers Builds braucht beim Deploy Lesezugriff auf `truegames-core`, sonst schlägt `npm install` fehl. Lösung: Kern öffentlich schalten oder Zugriff in Workers Builds einrichten |
+| Kern-Repo öffentlich (seit 22.12.2026) | Jeder kann den Kern lesen | Keine Geheimnisse im Repo; Lizenz bleibt `UNLICENSED`. Workers Builds installiert den Kern ohne Zugangsdaten. |
 | Der Kern ist noch nicht gebaut | M2 baut den Kern mit `LocalRoom` zuerst; das Spiel läuft lokal, bevor es online geht |
 | KI-Stufe 4 zu langsam auf alten Handys | Zeitbudget 300 ms; bricht die Suche ab, zieht Stufe 3 mit der Restzeit |
 | Stufe 3 und 4 bewerten Abzweigungen nur genähert | Stärketest; exakte Suche übernimmt im Endspiel |
