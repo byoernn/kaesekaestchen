@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.7.2 – 22.12.2026
+
+- Kern v0.5.2: In der TrueGames-App springt die Anmeldung jetzt per App-Link zurück in die App. Vorher öffnete sich das Spiel danach im Browser-Tab, und die Anmeldung galt nur dort.
+
 ## 0.7.1 – 22.12.2026
 
 - Selbst-Neuladen nach einem Update: Übernimmt ein neuer Service Worker, lädt das Spiel einmal neu. Auf Startseite, „Meine Partien“, Regeln und Info sofort, sonst beim nächsten Wechsel auf eine dieser Seiten. Nie mitten in einer Partie, im Formeditor oder bei der Anmeldung. Beim Zurückkehren zur Seite prüft das Spiel auf Updates.
