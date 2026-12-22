@@ -19,16 +19,21 @@ try {
     await page.goto(`http://localhost:${PORT}/`);
     await page.click('a[href="#/neu"]');
     await page.click('button.chip >> nth=1'); // Vorlage Quadrat
+    if (name === 'phone') { await page.click('.seat button.chip >> nth=1'); } // zweiter Sitz: KI → Hier
     if (shots) await page.screenshot({ path: `${shots}/${name}-neu.png`, fullPage: true });
     await page.click('button.btn.primary');
     await page.waitForSelector('svg.board .dot');
     const dots = await page.locator('svg.board .dot').count();
     // Partie zu Ende spielen: Klick oder Tipp auf die Mitte eines freien Strichs.
     const nextPoint = () => page.evaluate(async () => {
-      const { replay } = await import('/src/rules/rules.js');
       const { topology } = await import('/src/rules/topology.js');
       const saved = JSON.parse(localStorage.getItem('kk.v1.local'));
-      const st = replay(saved.initial, saved.history);
+      const plugin = (await import('/src/plugin/index.js')).default;
+      const { replay: replayMatch } = await import('/vendor/truegames-core/shared/engine.js');
+      const m = replayMatch(plugin, saved);
+      const st = m.state;
+      if (m.result) return null;
+      if (m.seats[st.turn].kind !== 'here') return { wait: true };
       const i = st.edges.indexOf(-1);
       if (i < 0) return null;
       const e = topology(st).edges[i];
@@ -39,17 +44,21 @@ try {
       return { x: p.x, y: p.y };
     });
     let guard = 0;
-    while (!(await page.locator('.overlay').count()) && guard++ < 400) {
+    while (!(await page.locator('.overlay').count()) && guard++ < 1500) {
       const p = await nextPoint();
       if (!p) break;
+      if (p.wait) { await page.waitForTimeout(150); continue; }
       await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(30);
       if (await page.locator('.actions .btn.primary:has-text("✓")').count()) await page.click('.actions .btn.primary');
       if (guard === 12 && shots) await page.screenshot({ path: `${shots}/${name}-mitte.png` });
     }
     const overlay = await page.locator('.overlay').count();
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     if (shots) await page.screenshot({ path: `${shots}/${name}-ende.png` });
-    console.log(name, { dots, finished: overlay > 0, moves: guard, hScroll: scroll, errors });
+    const ai = await page.evaluate(() => JSON.parse(localStorage.getItem('kk.v1.local')).history.filter((h) => h.seat === 1).length);
+    console.log(name, { dots, finished: overlay > 0, loops: guard, seat2moves: ai, hScroll: scroll, errors });
+    if (!overlay) failed = true;
     if (errors.length || scroll) failed = true;
     await ctx.close();
   }

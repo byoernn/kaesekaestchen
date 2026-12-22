@@ -1,7 +1,10 @@
 // Einstieg der Web-App: Routen, Bildschirme, lokale Partien an einem Gerät.
-// M1: nur Sitze „Hier“. KI-Sitze kommen mit M3, Online-Partien mit M4.
+// Partien laufen über den TrueGames-Kern (LocalRoom). Sitze „Hier“ und „KI“; Online-Partien ab M4.
 import { t, setCatalog, pickLang, currentLang, LANGS } from '../i18n/i18n.js';
-import { createGame, applyMove, result, scores, removeSeat, replay, undoCount } from '../rules/rules.js';
+import { scores } from '../rules/rules.js';
+import { createCore } from '../../vendor/truegames-core/client/index.js';
+import plugin from '../plugin/index.js';
+import { LEVEL_NAMES } from '../ai/ai.js';
 import { validateShape, shapeCells, shapeFromCells } from '../rules/shape.js';
 import { TEMPLATE_IDS, templateShape, randomShape, targetBoxes } from '../shapes/shapes.js';
 import { createBoard } from './board.js';
@@ -19,7 +22,12 @@ const dark = matchMedia('(prefers-color-scheme: dark)');
 
 let settings = store.get('settings', { marking: 'hatch', vibrate: true, names: [] });
 let draft = null; // Entwurf „Neue Partie“
-let game = null; // { initial, history, state, names, shapeSource, seed }
+let room = null; // LocalRoom der laufenden Partie
+const core = createCore({ plugin, pluginUrl: new URL('../plugin/index.js', import.meta.url) });
+
+function aiName(level) {
+  return t('seat.ai.name', { name: t(`ai.${LEVEL_NAMES[level - 1]}`) });
+}
 
 function palette() {
   return dark.matches ? PALETTE_DARK : PALETTE_LIGHT;
@@ -57,8 +65,8 @@ async function loadLang(code) {
 // ---------- Start ----------
 
 function screenStart() {
-  const saved = store.get('local', null);
-  const running = saved && !result(saved.state);
+  const saved = loadRoom();
+  const running = saved && !saved.result;
   app.replaceChildren(
     h('div', { class: 'page' },
       h('div', { class: 'title' }, h('h1', {}, t('app.title')), h('p', { class: 'muted' }, t('app.tagline'))),
@@ -85,13 +93,13 @@ function newDraft() {
     zugzwang: true,
     undo: false,
     first: 'random',
-    names: [last[0] || t('new.seat.default', { n: 1 }), last[1] || t('new.seat.default', { n: 2 })],
+    seats: [{ kind: 'here', name: last[0] || t('new.seat.default', { n: 1 }) }, { kind: 'ai', level: 2 }],
   };
 }
 
 function draftShape(d) {
   if (d.source === 'custom' && d.custom) return d.custom;
-  const target = targetBoxes(d.names.length, d.size);
+  const target = targetBoxes(d.seats.length, d.size);
   if (d.source === 'template') return templateShape(d.template, target);
   return randomShape(target, d.seed);
 }
@@ -117,7 +125,7 @@ function screenNew() {
   let error = null;
   try {
     shape = draftShape(d);
-    error = validateShape(shape, d.names.length);
+    error = validateShape(shape, d.seats.length);
   } catch (e) {
     error = e.message;
   }
@@ -125,13 +133,20 @@ function screenNew() {
   const chip = (label, pressed, onclick) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(pressed), onclick }, label);
   const customShapes = store.get('shapes', []);
 
-  const seats = d.names.map((name, i) =>
+  const seats = d.seats.map((seat, i) =>
     h('div', { class: 'seat' },
       h('span', { class: 'swatch', style: `background:${colorOf(i)}` }),
-      h('input', {
-        value: name, maxlength: 16, 'aria-label': t('new.seat.name', { n: i + 1 }),
-        oninput: (ev) => { d.names[i] = ev.target.value; },
-      }),
+      h('button', {
+        class: 'chip', type: 'button', 'aria-label': t('seat.kind.label', { n: i + 1 }),
+        onclick: () => {
+          d.seats[i] = seat.kind === 'here' ? { kind: 'ai', level: 2 } : { kind: 'here', name: (settings.names || [])[i] || t('new.seat.default', { n: i + 1 }) };
+          rerender();
+        },
+      }, seat.kind === 'here' ? t('seat.here') : t('seat.ai')),
+      seat.kind === 'here'
+        ? h('input', { value: seat.name, maxlength: 16, 'aria-label': t('new.seat.name', { n: i + 1 }), oninput: (ev) => { seat.name = ev.target.value; } })
+        : h('span', { class: 'chips' }, ...Array.from({ length: plugin.ai.levels }, (_, k) => k + 1).map((lv) =>
+          chip(aiName(lv), seat.level === lv, () => { seat.level = lv; rerender(); }))),
     ),
   );
 
@@ -161,12 +176,12 @@ function screenNew() {
         ...seats,
         h('div', { class: 'row' },
           h('button', {
-            class: 'btn small', type: 'button', 'aria-label': t('new.seat.remove'), disabled: d.names.length <= 2,
-            onclick: () => { d.names.pop(); rerender(); },
+            class: 'btn small', type: 'button', 'aria-label': t('new.seat.remove'), disabled: d.seats.length <= 2,
+            onclick: () => { d.seats.pop(); rerender(); },
           }, '−'),
           h('button', {
-            class: 'btn small', type: 'button', 'aria-label': t('new.seat.add'), disabled: d.names.length >= MAX_LOCAL,
-            onclick: () => { d.names.push((settings.names || [])[d.names.length] || t('new.seat.default', { n: d.names.length + 1 })); rerender(); },
+            class: 'btn small', type: 'button', 'aria-label': t('new.seat.add'), disabled: d.seats.length >= MAX_LOCAL,
+            onclick: () => { d.seats.push({ kind: 'here', name: (settings.names || [])[d.seats.length] || t('new.seat.default', { n: d.seats.length + 1 }) }); rerender(); },
           }, '+'),
         ),
       ),
@@ -188,21 +203,31 @@ function screenNew() {
   );
 }
 
-function startFromDraft(shape) {
+async function startFromDraft(shape) {
   const d = draft;
-  const names = [];
-  for (const raw of d.names) {
-    const n = cleanName(raw);
-    if (!n) { document.getElementById('name-error').textContent = t('error.bad_name'); return; }
-    if (names.some((x) => x.toLowerCase() === n.toLowerCase())) { document.getElementById('name-error').textContent = t('error.name_taken'); return; }
-    names.push(n);
+  const seats = [];
+  const err = (code) => { document.getElementById('name-error').textContent = t(`error.${code}`); };
+  for (const s of d.seats) {
+    const name = s.kind === 'ai' ? aiName(s.level) : cleanName(s.name);
+    if (!name) return err('bad_name');
+    if (seats.some((x) => x.name.toLowerCase() === name.toLowerCase())) {
+      if (s.kind === 'here') return err('name_taken');
+      let k = 2;
+      while (seats.some((x) => x.name.toLowerCase() === `${name} ${k}`.toLowerCase())) k++;
+      seats.push({ kind: 'ai', level: s.level, name: `${name} ${k}` });
+      continue;
+    }
+    seats.push(s.kind === 'ai' ? { kind: 'ai', level: s.level, name } : { kind: 'here', name });
   }
-  settings.names = names;
+  settings.names = seats.filter((s) => s.kind === 'here').map((s) => s.name);
   store.set('settings', settings);
-  const first = d.first === 'random' ? Math.floor(Math.random() * names.length) : 0;
-  const initial = createGame({ shape, players: names.length, zugzwang: d.zugzwang, undo: d.undo, first });
-  game = { initial, history: [], state: initial, names, source: d.source };
-  saveGame();
+  try {
+    room?.close();
+    room = await core.createRoom({ options: { shape, zugzwang: d.zugzwang, undo: d.undo, first: d.first === 'seat1' ? 'seat1' : 'random', source: d.source, size: d.size }, seats });
+  } catch (e) {
+    return err(e.code || 'bad_name');
+  }
+  saveRoom();
   location.hash = '#/spiel';
 }
 
@@ -298,23 +323,28 @@ function screenEditor() {
 
 // ---------- Spielfeld ----------
 
-function saveGame() {
-  store.set('local', { initial: game.initial, history: game.history, names: game.names, source: game.source });
+function saveRoom() {
+  if (room) store.set('local', room.snapshot());
 }
 
-function loadGame() {
-  const saved = store.get('local', null);
-  if (!saved) return null;
+/** Gespeicherte Partie laden. Altes Format aus M1 (ohne v) wird verworfen. */
+function loadRoom() {
+  if (room && !room.closed) return room;
+  const snap = store.get('local', null);
+  if (!snap || snap.v !== 1) return null;
   try {
-    return { ...saved, state: replay(saved.initial, saved.history) };
+    room = core.restoreRoom(snap);
+    return room;
   } catch {
     return null;
   }
 }
 
 function screenGame() {
-  if (!game) game = loadGame();
-  if (!game) { location.hash = '#/neu'; return; }
+  if (!loadRoom()) { location.hash = '#/neu'; return; }
+  const r = room;
+  const names = () => r.seats.map((s) => s.name);
+  const isHuman = (seat) => r.seats[seat]?.kind === 'here';
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'board');
@@ -325,38 +355,37 @@ function screenGame() {
   const status = h('div', { class: 'status' });
   const actions = h('div', { class: 'actions' });
   const overlay = h('div');
+  let thinking = -1;
+  let lastEdge = -1;
+  let resultShown = false;
 
   const board = createBoard(svg, {
-    canMove: () => !result(game.state),
-    onMove: (edge) => doMove({ e: edge }),
+    canMove: () => !r.result && isHuman(r.state.turn),
+    onMove: (edge) => r.move(r.state.turn, { e: edge }),
     onSelect: () => renderActions(),
   });
 
-  function doMove(move) {
-    const seat = game.state.turn;
-    const out = applyMove(game.state, seat, move);
-    if (out.error) return;
-    game.history.push({ seat, move });
-    game.state = out.state;
-    saveGame();
-    const name = game.names[seat];
-    const closed = out.events.filter((e) => 'box' in e).length;
-    if (move.pass) announce(t('game.passed', { name }));
-    else announce(closed ? t('game.closed', { name, count: closed }) : t('game.moved', { name }));
-    if (move.e !== undefined && settings.vibrate && navigator.vibrate) navigator.vibrate(10);
-    board.update(game.state, move.e ?? -1);
-    render();
-  }
-
-  function undo() {
-    const n = undoCount(game.state, game.history, game.state.order, 'local');
-    if (!n) return;
-    game.history.splice(game.history.length - n, n);
-    game.state = replay(game.initial, game.history);
-    saveGame();
-    board.update(game.state);
-    render();
-  }
+  const offs = [
+    r.on('moved', ({ seat, move, events }) => {
+      thinking = -1;
+      const name = names()[seat];
+      const closed = events.filter((e) => 'box' in e).length;
+      if (move.pass) announce(t('game.passed', { name }));
+      else announce(closed ? t('game.closed', { name, count: closed }) : t('game.moved', { name }));
+      if (move.e !== undefined && isHuman(seat) && settings.vibrate && navigator.vibrate) navigator.vibrate(10);
+      lastEdge = move.e ?? -1;
+    }),
+    r.on('thinking', ({ seat }) => { thinking = seat; render(); }),
+    r.on('undone', () => { resultShown = false; overlay.replaceChildren(); }),
+    r.on('state', () => {
+      saveRoom();
+      board.update(r.state, lastEdge);
+      lastEdge = -1;
+      render();
+    }),
+  ];
+  const leave = () => { r.pause(true); offs.forEach((off) => off()); removeEventListener('hashchange', leave); };
+  addEventListener('hashchange', leave);
 
   function confirmDialog(text, onYes) {
     overlay.replaceChildren(
@@ -374,20 +403,14 @@ function screenGame() {
   }
 
   function menu() {
-    const seat = game.state.turn;
+    const seat = r.state.turn;
     overlay.replaceChildren(
       h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true', onclick: (e) => { if (e.target.classList.contains('overlay')) overlay.replaceChildren(); } },
         h('div', { class: 'card stack' },
           h('h2', {}, t('game.menu')),
-          !result(game.state) && h('button', {
+          !r.result && isHuman(seat) && h('button', {
             class: 'btn', type: 'button',
-            onclick: () => confirmDialog(t('game.resign.confirm', { name: game.names[seat] }), () => {
-              game.history.push({ seat, resign: true });
-              game.state = removeSeat(game.state, seat);
-              saveGame();
-              board.update(game.state);
-              render();
-            }),
+            onclick: () => confirmDialog(t('game.resign.confirm', { name: names()[seat] }), () => r.resign(seat)),
           }, t('game.resign')),
           h('a', { class: 'btn', href: '#/' }, t('game.quit')),
           h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('game.back')),
@@ -397,17 +420,16 @@ function screenGame() {
   }
 
   function renderPlayers() {
-    const sc = scores(game.state);
-    const res = result(game.state);
+    const sc = scores(r.state);
     players.replaceChildren(
-      ...game.state.order.map((s) =>
+      ...r.state.order.map((s) =>
         h('div', {
-          class: `player${!res && s === game.state.turn ? ' turn' : ''}${game.state.out.includes(s) ? ' out' : ''}`,
+          class: `player${!r.result && s === r.state.turn ? ' turn' : ''}${r.state.out.includes(s) ? ' out' : ''}`,
           style: `color:${colorOf(s)}`,
           title: t('game.score', { count: sc[s] }),
         },
           h('span', { class: 'swatch' }, '●'),
-          h('span', {}, game.names[s]),
+          h('span', {}, names()[s]),
           h('b', { 'aria-label': t('game.score', { count: sc[s] }) }, sc[s]),
         ),
       ),
@@ -415,44 +437,47 @@ function screenGame() {
   }
 
   function renderActions() {
-    const res = result(game.state);
+    const human = !r.result && isHuman(r.state.turn);
     actions.replaceChildren(...[
-      !res && !game.state.zugzwang && h('button', { class: 'btn', type: 'button', onclick: () => confirmDialog(t('game.pass.confirm'), () => doMove({ pass: true })) }, t('game.pass')),
-      !res && board.confirmMode && h('button', { class: 'btn primary', type: 'button', disabled: board.selection < 0, onclick: () => board.confirmSelection() }, '✓ ' + t('game.confirm')),
-      game.state.undo && h('button', { class: 'btn', type: 'button', disabled: !undoCount(game.state, game.history, game.state.order, 'local'), onclick: undo }, '↶ ' + t('game.undo')),
-      res && h('button', { class: 'btn primary', type: 'button', onclick: showResult }, t('result.title')),
+      human && !r.state.zugzwang && h('button', { class: 'btn', type: 'button', onclick: () => confirmDialog(t('game.pass.confirm'), () => r.move(r.state.turn, { pass: true })) }, t('game.pass')),
+      human && board.confirmMode && h('button', { class: 'btn primary', type: 'button', disabled: board.selection < 0, onclick: () => board.confirmSelection() }, '✓ ' + t('game.confirm')),
+      r.state.undo && h('button', { class: 'btn', type: 'button', disabled: !r.canUndo(), onclick: () => r.undo() }, '↶ ' + t('game.undo')),
+      r.result && h('button', { class: 'btn primary', type: 'button', onclick: showResult }, t('result.title')),
     ].filter(Boolean));
   }
 
   function render() {
-    const res = result(game.state);
     renderPlayers();
-    status.style.color = res ? '' : colorOf(game.state.turn);
-    status.textContent = res ? t('result.title') : t('game.turn', { name: game.names[game.state.turn] });
+    const turn = r.state.turn;
+    status.style.color = r.result ? '' : colorOf(turn);
+    status.textContent = r.result ? t('result.title')
+      : thinking === turn ? t('game.thinking', { name: names()[turn] })
+        : t('game.turn', { name: names()[turn] });
     renderActions();
     players.querySelector('.turn')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (res && game.history.length && !overlay.firstChild) showResult();
+    if (r.result && !resultShown && r.match.history.length) { resultShown = true; showResult(); }
   }
 
   function showResult() {
-    const res = result(game.state);
+    const res = r.result;
     const winners = res.ranking[0];
     let rank = 1;
     const rows = [];
     for (const group of res.ranking) {
       for (const s of group) {
         rows.push(h('div', { class: 'rank', style: `color:${colorOf(s)}` },
-          h('span', {}, t('result.rank', { rank }) + ' · ' + game.names[s] + (game.state.out.includes(s) ? ' ✗' : '')),
+          h('span', {}, t('result.rank', { rank }) + ' · ' + names()[s] + (r.state.out.includes(s) ? ' ✗' : '')),
           h('span', {}, t('game.score', { count: res.scores[s] })),
         ));
       }
       rank += group.length;
     }
-    announce(winners.length > 1 ? t('result.tie') : t('result.winner', { name: game.names[winners[0]] }));
+    const title = winners.length > 1 ? t('result.tie') : t('result.winner', { name: names()[winners[0]] });
+    announce(title);
     overlay.replaceChildren(
       h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true' },
         h('div', { class: 'card stack' },
-          h('h2', {}, winners.length > 1 ? t('result.tie') : t('result.winner', { name: game.names[winners[0]] })),
+          h('h2', {}, title),
           h('p', { class: 'muted' }, t(`result.${res.reason}`)),
           ...rows,
           h('button', { class: 'btn primary', type: 'button', onclick: () => rematch(false) }, t('result.rematch')),
@@ -465,21 +490,18 @@ function screenGame() {
   }
 
   function rematch(sameShape) {
-    const old = game.initial;
-    let shape = { w: old.w, h: old.h, cells: old.cells };
-    if (!sameShape && game.source === 'random') shape = randomShape(targetBoxes(game.names.length, draft?.size || 'normal'), Math.floor(Math.random() * 1e9));
-    const first = (old.turn + 1) % game.names.length;
-    const initial = createGame({ shape, players: game.names.length, zugzwang: old.zugzwang, undo: old.undo, first });
-    game = { initial, history: [], state: initial, names: game.names, source: game.source };
-    saveGame();
-    overlay.replaceChildren();
-    board.setup(game.state, game.names.map((_, i) => colorOf(i)), game.names.map(initialOf));
-    render();
+    const o = r.match.options;
+    let shape = o.shape;
+    if (!sameShape && o.source === 'random') shape = randomShape(targetBoxes(r.seats.length, o.size), Math.floor(Math.random() * 1e9));
+    leave();
+    room = r.rematch({ shape });
+    saveRoom();
+    screenGame();
   }
 
   svg.addEventListener('keydown', (ev) => {
-    if ((ev.key === 'p' || ev.key === 'P') && !game.state.zugzwang && !result(game.state)) {
-      confirmDialog(t('game.pass.confirm'), () => doMove({ pass: true }));
+    if ((ev.key === 'p' || ev.key === 'P') && !r.state.zugzwang && !r.result && isHuman(r.state.turn)) {
+      confirmDialog(t('game.pass.confirm'), () => r.move(r.state.turn, { pass: true }));
       ev.preventDefault();
       return;
     }
@@ -499,8 +521,10 @@ function screenGame() {
     ),
   );
   board.setMarking(settings.marking);
-  board.setup(game.state, game.names.map((_, i) => colorOf(i)), game.names.map(initialOf));
+  board.setup(r.state, r.seats.map((_, i) => colorOf(i)), names().map(initialOf));
   render();
+  r.pause(false);
+  r.start();
 }
 
 // ---------- Regeln, Info ----------
@@ -534,7 +558,7 @@ function screenInfo() {
         h('p', { class: 'muted' }, t('info.licenses')),
         h('button', {
           class: 'btn small', type: 'button',
-          onclick: () => { if (confirm(t('info.delete.confirm'))) { store.clearAll(); settings = { marking: 'hatch', vibrate: true, names: [] }; game = null; draft = null; location.hash = '#/'; route(); } },
+          onclick: () => { if (confirm(t('info.delete.confirm'))) { store.clearAll(); settings = { marking: 'hatch', vibrate: true, names: [] }; room?.close(); room = null; draft = null; location.hash = '#/'; route(); } },
         }, t('info.delete')),
       ),
       h('a', { class: 'btn', href: '#/' }, t('info.back')),

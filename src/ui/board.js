@@ -142,6 +142,7 @@ export function createBoard(svg, opt) {
   let lastDrawn = -1;
 
   function update(newState, drawnEdge = -1) {
+    if (!topo) return;
     state = newState;
     lastDrawn = drawnEdge;
     if (preview >= 0 && state.edges[preview] !== FREE) preview = -1;

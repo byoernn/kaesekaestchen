@@ -97,5 +97,14 @@
   "editor.name": "Shape name",
   "editor.unnamed": "My shape",
   "editor.save": "Save",
-  "editor.clear": "Clear"
+  "editor.clear": "Clear",
+  "seat.here": "Here",
+  "seat.ai": "AI",
+  "seat.ai.name": "AI {name}",
+  "seat.kind.label": "Change type of seat {n}",
+  "ai.kritzler": "Scribbler",
+  "ai.sammler": "Collector",
+  "ai.kettenkenner": "Chain Expert",
+  "ai.rechenmeister": "Calculator",
+  "game.thinking": "{name} is thinking …"
 }

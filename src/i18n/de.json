@@ -97,5 +97,14 @@
   "editor.name": "Name der Form",
   "editor.unnamed": "Eigene Form",
   "editor.save": "Speichern",
-  "editor.clear": "Leeren"
+  "editor.clear": "Leeren",
+  "seat.here": "Hier",
+  "seat.ai": "KI",
+  "seat.ai.name": "KI {name}",
+  "seat.kind.label": "Art von Sitz {n} wechseln",
+  "ai.kritzler": "Kritzler",
+  "ai.sammler": "Sammler",
+  "ai.kettenkenner": "Kettenkenner",
+  "ai.rechenmeister": "Rechenmeister",
+  "game.thinking": "{name} denkt nach …"
 }

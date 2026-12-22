@@ -1,4 +1,5 @@
-// Entwicklungs-Server: liefert public/ als Wurzel und src/ unter /src aus. Kein Netz nötig.
+// Entwicklungs-Server: liefert public/ als Wurzel, src/ unter /src und den Kern
+// (node_modules/truegames-core/src) unter /vendor/truegames-core aus. Kein Netz nötig.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -12,7 +13,9 @@ createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (path.endsWith('/')) path += 'index.html';
   const safe = normalize(path).replace(/^(\.\.[/\\])+/, '');
-  const file = safe.startsWith('/src/') ? join(root, safe) : join(root, 'public', safe);
+  const file = safe.startsWith('/src/') ? join(root, safe)
+    : safe.startsWith('/vendor/truegames-core/') ? join(root, 'node_modules/truegames-core/src', safe.slice('/vendor/truegames-core/'.length))
+      : join(root, 'public', safe);
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
   try {
     const body = await readFile(file);
