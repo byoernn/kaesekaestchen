@@ -272,7 +272,7 @@ test/         Regeln, Formen, KI, Plugin, E2E
 3. **M2** truegames-core v0.1 mit `LocalRoom`: Kern-Ablauf im Browser, Client-Schnittstelle, Testkit; Käsekästchen läuft lokal mit Hier- und KI-Sitzen. Erledigt am 22.12.2026; KI zunächst mit Stufe 1 (Kritzler) und 2 (Sammler).
 4. **M3** KI: vier Stufen im Web Worker, Stärketests bestanden. Erledigt am 22.12.2026 (Version 0.3.0): Stufe 2 gegen 1: 95 %, 3 gegen 2: 80,5 %, 4 gegen 3: 83 %, je 200 Partien.
 5. **M3a** `truegames-id`: Passkey, Google, Microsoft, Discord, GitHub, Geräte-Code, Kontoseite. Anbieter-Zugänge legt der Inhaber an.
-6. **M4** Online: Worker, GameRoom, Gate, `RemoteRoom`, Lobby, KI im Durable Object. Test-Deploy auf workers.dev nur nach Freigabe. Umgesetzt am 22.12.2026 (Version 0.4.0, Kern v0.2.0) ohne Anmeldung: Spontan-Partien mit Gast-Sitzen, lokal in Miniflare getestet. Der Test-Deploy wartet auf die Freigabe.
+6. **M4** Online: Worker, GameRoom, Gate, `RemoteRoom`, Lobby, KI im Durable Object. Test-Deploy auf workers.dev nur nach Freigabe. Umgesetzt am 22.12.2026 (Version 0.4.0, Kern v0.2.0) ohne Anmeldung: Spontan-Partien mit Gast-Sitzen, lokal in Miniflare getestet. Test-Deploy auf `kaesekaestchen.byoernn.workers.dev` am 22.12.2026.
 7. **M5** Feinschliff: Formeditor, Meine Partien, Revanche, Anmeldung, Auslagern und Wiederherstellen, Aufräumen, Datenschutzhinweis, Härtung.
 8. **M6** Katalogreif: PWA offline, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag.
 9. **M7** Rätsel „Gewinne von hier aus“: Generator und Löser, 4 Hefte, Rätsel des Tages, eigene Rätsel (Abschnitt 9).

@@ -1,6 +1,6 @@
 # Käsekästchen – Architektur
 
-Stand: 22.12.2026 · Status: M4 ohne Anmeldung umgesetzt (Version 0.4.0, Kern v0.2.0), kein Deploy · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 22.12.2026 · Status: M4 ohne Anmeldung umgesetzt (Version 0.4.0, Kern v0.2.0), läuft auf `kaesekaestchen.byoernn.workers.dev` · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Käsekästchen nutzt den TrueGames CoreService. Diese Datei beschreibt nur, was das Spiel selbst baut. Alles Gemeinsame steht in der [Architektur von truegames-core](https://github.com/byoernn/truegames-core/blob/main/docs/architektur.md). Regeln, Bildschirme, KI und Inhalte stehen in [spiel.md](spiel.md).
 

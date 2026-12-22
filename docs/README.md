@@ -15,7 +15,7 @@ Stand: 22.12.2026
 - [ ] Feld auf kleinen Handys: Mini-Karte bei Punktabstand unter 36 px fehlt noch (Zoom und „Zug bestätigen“ unter 28 px sind da).
 - [ ] Regeln mit Animationen: M1 zeigt die Regeln nur als Text.
 - [ ] Tafel-Modus: Kratzgeräusch (Option, Standard aus) fehlt noch.
-- [ ] Test-Deploy auf `kaesekaestchen.byoernn.workers.dev` über Workers Builds: Der Inhaber verbindet das Repo im Cloudflare-Dashboard. `truegames-core` ist seit dem 22.12.2026 öffentlich; `npm ci` geht ohne Zugangsdaten.
+- [x] Test-Deploy auf `https://kaesekaestchen.byoernn.workers.dev` über Workers Builds (22.12.2026). Jeder Push auf `main` deployt. Geprüft: Online-E2E mit zwei Browsern (`BASE=… npm run e2e`), KI-Stufe 4 im Durable Object (Antwort höchstens 1 s einschließlich 600 ms Bedenkzeit).
 - [ ] Online-Revanche, „Meine Partien“ über Geräte und Anmeldung folgen mit M3a und M5.
 - [ ] Online zeigt die Statuszeile „{Name} ist dran“ auch für den eigenen Sitz; „Du bist dran“ wäre klarer.
 - Gespeicherte Partien aus M1 (altes Format) werden beim ersten Start verworfen.

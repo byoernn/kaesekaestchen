@@ -3,10 +3,11 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
+// BASE=https://… prüft eine veröffentlichte Instanz statt des lokalen Servers.
 const PORT = 8125;
-const base = `http://localhost:${PORT}`;
-const server = spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
-await new Promise((resolve) => server.stdout.on('data', (d) => { if (String(d).includes('online über Miniflare')) resolve(); }));
+const base = process.env.BASE || `http://localhost:${PORT}`;
+const server = process.env.BASE ? null : spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
+if (server) await new Promise((resolve) => server.stdout.on('data', (d) => { if (String(d).includes('online über Miniflare')) resolve(); }));
 const shots = process.env.SHOTS || '';
 const browser = await chromium.launch();
 let failed = false;
@@ -85,6 +86,6 @@ try {
   failed = true;
 } finally {
   await browser.close();
-  server.kill('SIGTERM');
+  server?.kill('SIGTERM');
 }
 process.exit(failed ? 1 : 0);
