@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.1 – 22.12.2026
+
+- Anmeldung eingeschaltet: Service-Bindung an `truegames-id` und `ID_URL` in `wrangler.toml`. Secrets `SESSION_SECRET` und `TG_SALT` sind in Cloudflare gesetzt. Zum Start gibt es nur Passkeys.
+
 ## 0.6.0 – 22.12.2026
 
 - M3a im Spiel, Kern v0.4.1: Anmeldung über `truegames-id` (Weiterleitung mit PKCE, Rücksprung `#/anmeldung`), Anmelden mit Code für die App, Abmelden, Link zur Kontoseite.
