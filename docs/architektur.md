@@ -1,0 +1,110 @@
+# Käsekästchen – Architektur
+
+Stand: 22.12.2026 · Status: abgenommen (M0), noch kein Code · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+
+Käsekästchen nutzt den TrueGames CoreService. Diese Datei beschreibt nur, was das Spiel selbst baut. Alles Gemeinsame steht in der [Architektur von truegames-core](https://github.com/byoernn/truegames-core/blob/main/docs/architektur.md). Regeln, Bildschirme, KI und Inhalte stehen in [spiel.md](spiel.md).
+
+## 1. Einführung und Ziele
+
+Käsekästchen ist ein offline spielbares Web-Spiel in Karopapier-Optik für beliebig viele Personen auf frei geformten Feldern. Es ist das erste Spiel auf dem Kern und prüft ihn.
+
+| Priorität | Ziel |
+| --- | --- |
+| 1 | Sicher ab 13, kein Tracking, keine Fremd-Hosts |
+| 2 | Läuft offline als PWA, lokal ohne Anmeldung |
+| 3 | Gute Touch-Bedienung auch bei 400 Kästchen |
+| 4 | Vier KI-Stufen, die sich deutlich unterscheiden |
+| 5 | Deutsch und Englisch ab Version 1 |
+
+## 2. Randbedingungen
+
+- Alle Randbedingungen von `truegames-core` gelten, siehe dort Kapitel 2.
+- Das Spiel bindet eine feste Kernversion per Git-Tag ein: `"truegames-core": "github:byoernn/truegames-core#v0.1.0"`.
+- Der Katalog-Eintrag in `truegames-catalog` braucht einen eigenen Host: `kaesekaestchen.byoernn.workers.dev`.
+
+## 3. Kontextabgrenzung
+
+| Nachbar | Schnittstelle |
+| --- | --- |
+| `truegames-core` | Plugin-API 1, Client-Bibliothek, Server-Bausteine |
+| `truegames-id` | Anmeldung über den Kern |
+| TrueGames-App | Zeigt das Spiel in der WebView, liest `truegames.progress` |
+| `truegames-catalog` | Katalog-Eintrag |
+
+## 4. Lösungsstrategie
+
+- Ein reines Regelmodul (`src/rules`) dient Spielfeld, KI und Plugin. Es gibt nur eine Quelle für die Regeln.
+- Das Spielfeld zeichnet SVG mit Pointer Events.
+- Die KI läuft lokal im Web Worker und online über `plugin.ai` im Durable Object.
+- Lokale und Online-Partien laufen über `createRoom` des Kerns.
+
+## 5. Bausteinsicht
+
+| Baustein | Ordner | Aufgabe |
+| --- | --- | --- |
+| Regelmodul | `src/rules/` | Kanten am Feld, Zug, Aussetzen, Rückgängig, Ende; lädt beliebige Zwischenstände |
+| Formen | `src/shapes/` | Vorlagen, Zufallsgenerator, Prüfung |
+| KI | `src/ai/` | Vier Stufen, `solve(state)` für Rätsel, Web Worker |
+| Oberfläche | `src/ui/` | Spielfeld, Bildschirme, Formeditor, Optik |
+| Texte | `src/i18n/` | `de.json`, `en.json` |
+| Plugin | `src/plugin/` | Plugin für den Kern |
+| Worker | `src/worker.js` | Kern plus Plugin |
+| Assets | `public/` | Schriften (WOFF2), Icons, Service Worker |
+
+Zustand und Speicher auf dem Gerät: siehe [spiel.md](spiel.md), Kapitel 6.
+
+## 6. Laufzeitsicht
+
+Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames-core`, Kapitel 6. Das Spiel ergänzt:
+
+1. Wenn ein Strich gesetzt wird, prüft das Regelmodul den Zug auf dem Gerät und zeichnet ihn sofort.
+2. Online bestätigt der Server den Zug mit `moved`.
+3. Wenn ein KI-Sitz dran ist, wartet die Oberfläche 0,4 bis 0,8 s und zeichnet dann den KI-Zug.
+
+## 7. Verteilungssicht
+
+- Worker `kaesekaestchen` unter `kaesekaestchen.byoernn.workers.dev`, mit `GameRoom`, `Gate` und Service Binding zu `truegames-id`.
+- `wrangler.toml` und `src/worker.js` wie in `truegames-core`, Kapitel 7.
+- Deploy über Cloudflare Workers Builds. Achtung: nur auf ausdrückliche Anweisung des Inhabers.
+
+## 8. Querschnittliche Konzepte
+
+- Sprachen, Datenschutz, Ab 13 und Missbrauchsschutz: wie in `truegames-core`, Kapitel 8.
+- Barrierefreiheit und Touch: [spiel.md](spiel.md), Kapitel 3.
+- Fortschritt für die TrueGames-App: [spiel.md](spiel.md), Kapitel 6.
+
+## 9. Architekturentscheidungen
+
+| Nr. | Datum | Entscheidung | Begründung |
+| --- | --- | --- | --- |
+| K1 | 22.12.2026 | Freie Feldformen aus Blöcken | Mehr Abwechslung in der Strategie |
+| K2 | 22.12.2026 | Zugzwang als Standard, Aussetzen als Option | Klassisches Spiel als Standard |
+| K3 | 22.12.2026 | Rückgängig als Option, Standard aus | Zum Üben |
+| K4 | 22.12.2026 | SVG statt Canvas | 840 Striche bei 400 Kästchen sind unkritisch; einfacher barrierefrei |
+| K5 | 22.12.2026 | Rätsel „Gewinne von hier aus“ als erstes Feature nach Version 1 | Wunsch des Inhabers |
+
+## 10. Qualitätsanforderungen
+
+Siehe Tests in [spiel.md](spiel.md), Kapitel 7.
+
+## 11. Risiken und technische Schulden
+
+| Risiko | Gegenmaßnahme |
+| --- | --- |
+| Der Kern ist noch nicht gebaut | M2 baut den Kern mit `LocalRoom` zuerst; das Spiel läuft lokal, bevor es online geht |
+| KI-Stufe 4 zu langsam auf alten Handys | Exakte Suche nur bis 14 freie Striche, Zeitbudget 300 ms |
+
+## 12. Glossar
+
+Allgemeine Begriffe stehen im Glossar von `truegames-core`. Begriffe des Spiels:
+
+| Begriff | Bedeutung |
+| --- | --- |
+| Kästchen | Ein Block des Feldes |
+| Strich | Eine Rasterkante am Feld, die eine Person setzt |
+| Feld | Menge der Kästchen einer Partie, frei geformt |
+| Extrazug | Weiterer Zug nach dem Schließen eines Kästchens |
+| Aussetzen | Kein Strich in diesem Zug, nur ohne Zugzwang |
+| Zugzwang | Option: Man muss einen Strich setzen |
+| Kette | Folge von Kästchen, die nacheinander schließbar sind |
+| Doppelkreuz | Zwei Kästchen am Kettenende liegen lassen, um die Kontrolle zu behalten |
