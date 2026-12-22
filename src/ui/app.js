@@ -10,6 +10,8 @@ import { TEMPLATE_IDS, templateShape, randomShape, targetBoxes } from '../shapes
 import { createBoard } from './board.js';
 import { store } from './store.js';
 import { cleanName, initialOf } from './names.js';
+import { emptyStats, newTrack, trackMove, finish, progressFile, ACHIEVEMENTS } from './progress.js';
+import { topology } from '../rules/topology.js';
 
 export const MAX_LOCAL = 16;
 export const MAX_ONLINE = 12;
@@ -24,6 +26,42 @@ const dark = matchMedia('(prefers-color-scheme: dark)');
 let settings = store.get('settings', { marking: 'hatch', vibrate: true, names: [] });
 let draft = null; // Entwurf „Neue Partie“
 let room = null; // LocalRoom oder RemoteRoom der laufenden Partie
+export const REACTIONS = 8;
+
+// ---------- Erfolge und Zahlen ----------
+
+function loadStats() {
+  const st = store.get('stats', null);
+  return st && st.v === 1 ? st : emptyStats();
+}
+function saveStats(st) {
+  store.set('stats', st);
+  try { localStorage.setItem('truegames.progress', JSON.stringify(progressFile(st))); } catch { /* kein Speicher */ }
+}
+function loadTrack(id) {
+  return store.get('track', {})[id] || newTrack();
+}
+function saveTrack(id, track) {
+  const all = store.get('track', {});
+  all[id] = track;
+  const keys = Object.keys(all);
+  if (keys.length > 20) delete all[keys[0]];
+  store.set('track', all);
+}
+
+// Bekannte Online-Partien: Code → { mine, at }. Für „Meine Partien“.
+function rememberOnline(code, mine) {
+  const all = store.get('online', {});
+  all[code] = { mine, at: Date.now() };
+  for (const [c, v] of Object.entries(all)) if (Date.now() - v.at > 30 * 24 * 3600 * 1000) delete all[c];
+  store.set('online', all);
+}
+function forgetOnline(code) {
+  const all = store.get('online', {});
+  delete all[code];
+  store.set('online', all);
+}
+
 const core = createCore({ plugin, pluginUrl: new URL('../plugin/index.js', import.meta.url) });
 
 function aiName(level) {
@@ -74,7 +112,8 @@ function screenStart() {
       h('div', { class: 'stack' },
         running && h('a', { class: 'btn primary', href: '#/spiel' }, t('start.continue')),
         h('a', { class: running ? 'btn' : 'btn primary', href: '#/neu' }, t('start.new')),
-        ...onlineCodes().map((code) => h('a', { class: 'btn', href: `#/p/${code}` }, t('start.online', { code }))),
+        h('a', { class: 'btn', href: '#/partien' }, t('start.games')),
+        joinByCode(),
         h('a', { class: 'btn', href: '#/regeln' }, t('start.rules')),
         h('a', { class: 'btn', href: '#/info' }, t('start.info')),
       ),
@@ -82,8 +121,66 @@ function screenStart() {
   );
 }
 
-function onlineCodes() {
-  try { return core.myRemoteCodes().slice(-5).reverse(); } catch { return []; }
+function joinByCode(label = t('start.join')) {
+  const input = h('input', { maxlength: 6, placeholder: t('start.code'), 'aria-label': t('start.code'), autocapitalize: 'characters', class: 'code-input' });
+  const go = () => {
+    const c = input.value.trim().toUpperCase();
+    if (/^[2-9A-HJ-NP-Z]{6}$/.test(c)) location.hash = `#/p/${c}`;
+    else input.setCustomValidity(t('error.not_found'));
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  input.addEventListener('input', () => input.setCustomValidity(''));
+  return h('div', { class: 'row' }, input, h('button', { class: 'btn', type: 'button', onclick: go }, label));
+}
+
+// ---------- Meine Partien ----------
+
+function screenGames() {
+  const list = h('div', { class: 'stack' });
+  const local = loadRoom();
+  const known = store.get('online', {});
+  const codes = [...new Set([...Object.keys(known).sort((a, b) => known[b].at - known[a].at), ...(() => { try { return core.myRemoteCodes(); } catch { return []; } })()])];
+  const rows = [];
+  if (local && !local.result) rows.push(h('a', { class: 'btn', href: '#/spiel' }, t('games.local', { names: local.seats.map((x) => x.name).join(', ') })));
+  const pending = codes.map((code) => {
+    const row = h('a', { class: 'btn', href: `#/p/${code}` }, `${code} · ${t('online.connecting')}`);
+    rows.push(row);
+    return core.previewRoom(code).then((pv) => {
+      const mine = known[code]?.mine || [];
+      const names = pv.seats.map((x) => x.name || t('lobby.free')).join(', ');
+      const label = pv.status === 'lobby' ? t('games.lobby')
+        : pv.status === 'ended' ? t('games.ended')
+          : pv.active.some((x) => mine.includes(x)) ? t('games.yourturn')
+            : t('games.waiting', { name: pv.seats[pv.active[0]]?.name || '' });
+      row.textContent = `${code} · ${label} · ${names}`;
+      if (pv.active.some((x) => mine.includes(x)) && pv.status === 'running') row.classList.add('primary');
+    }, (e) => {
+      if (e.code === 'not_found') { forgetOnline(code); row.remove(); } else row.textContent = `${code} · ${t('error.network')}`;
+    });
+  });
+  list.replaceChildren(...rows);
+  if (!rows.length) list.append(h('p', { class: 'muted' }, t('games.none')));
+  Promise.allSettled(pending).then(() => { if (!list.children.length) list.append(h('p', { class: 'muted' }, t('games.none'))); });
+  app.replaceChildren(
+    h('div', { class: 'page' },
+      h('h1', {}, t('games.title')),
+      h('div', { class: 'card stack' }, list),
+      h('div', { class: 'card stack' }, h('h2', {}, t('start.join')), joinByCode(t('start.join.go'))),
+      statsCard(),
+      h('a', { class: 'btn', href: '#/' }, t('game.quit')),
+    ),
+  );
+}
+
+function statsCard() {
+  const st = loadStats();
+  const lang = currentLang();
+  const got = ACHIEVEMENTS.filter(([id]) => st.unlocked[id]).length;
+  return h('div', { class: 'card stack' },
+    h('h2', {}, t('stats.title', { got, all: ACHIEVEMENTS.length })),
+    h('p', { class: 'muted' }, t('stats.line', { games: st.values.partien, wins: st.values.siege, boxes: st.values.kaestchen, chain: st.values.laengste_kette })),
+    ...ACHIEVEMENTS.map(([id, de, en]) => h('div', { class: st.unlocked[id] ? 'ach got' : 'ach' }, (st.unlocked[id] ? '★ ' : '☆ ') + (lang === 'de' ? de : en))),
+  );
 }
 
 // ---------- Neue Partie ----------
@@ -374,6 +471,12 @@ function screenGame(remote) {
   let thinking = -1;
   let lastEdge = -1;
   let resultShown = false;
+  const gameId = online ? `o${r.code}` : `l${r.match.seed}`;
+  const track = loadTrack(gameId);
+  let before = structuredClone(st());
+  let fresh = null; // neu erreichte Erfolge dieser Partie
+  const toast = h('div', { class: 'toast', role: 'status' });
+  const hereSeats = () => r.seats.map((x, i) => i).filter((i) => isHuman(i));
 
   const board = createBoard(svg, {
     canMove: () => !r.result && isHuman(st().turn) && (!online || r.online),
@@ -390,9 +493,13 @@ function screenGame(remote) {
       else announce(closed ? t('game.closed', { name, count: closed }) : t('game.moved', { name }));
       if (move.e !== undefined && isHuman(seat) && settings.vibrate && navigator.vibrate) navigator.vibrate(10);
       lastEdge = move.e ?? -1;
+      const after = st();
+      if (before && after) trackMove(track, { seat, closed, before, after, topo: topology(after) });
+      before = structuredClone(after);
+      saveTrack(gameId, track);
     }),
     r.on('thinking', ({ seat }) => { thinking = seat; render(); }),
-    r.on('undone', () => { resultShown = false; overlay.replaceChildren(); }),
+    r.on('undone', () => { resultShown = false; overlay.replaceChildren(); track.undo = true; saveTrack(gameId, track); before = structuredClone(st()); }),
     r.on('state', () => {
       if (online && r.status === 'lobby') { leave(); screenOnline(r.code); return; }
       saveRoom();
@@ -405,8 +512,44 @@ function screenGame(remote) {
     offs.push(
       r.on('connection', ({ online: up }) => { status.classList.toggle('offline', !up); render(); }),
       r.on('error', ({ code }) => { if (code !== 'stale_seq') announce(t(`error.${code}`)); }),
-      r.on('deleted', () => { leave(); location.hash = '#/'; }),
+      r.on('deleted', () => { leave(); forgetOnline(r.code); location.hash = '#/'; }),
+      r.on('reaction', ({ seat, id }) => showToast(`${names()[seat]}: ${t(`reaction.${id}`)}`, colorOf(seat))),
+      r.on('rematch', () => { if (resultShown) showResult(); else announce(t('result.rematch.offer')); }),
     );
+    rememberOnline(r.code, r.mine);
+  }
+  let toastTimer = null;
+  function showToast(text, color) {
+    toast.textContent = text;
+    toast.style.color = color || '';
+    toast.classList.add('show');
+    announce(text);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+  function reactions() {
+    overlay.replaceChildren(
+      h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true', onclick: (e) => { if (e.target.classList.contains('overlay')) overlay.replaceChildren(); } },
+        h('div', { class: 'card stack' },
+          h('h2', {}, t('reaction.title')),
+          h('div', { class: 'chips' }, ...Array.from({ length: REACTIONS }, (_, id) =>
+            h('button', { class: 'chip', type: 'button', onclick: () => { r.react(id); overlay.replaceChildren(); } }, t(`reaction.${id}`)))),
+          h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('game.back')),
+        ),
+      ),
+    );
+  }
+  function finishGame() {
+    if (fresh) return;
+    const res = r.result;
+    const o = online ? r.info().options : r.match.options;
+    const sc = scores(st());
+    const stats = loadStats();
+    fresh = finish(stats, track, {
+      id: gameId, mine: hereSeats(), seats: r.seats.map((x) => ({ kind: x.kind, level: x.level })), players: r.seats.length,
+      scores: sc, ranking: res.ranking, source: o.source, online, undo: track.undo,
+    });
+    saveStats(stats);
   }
   const leave = () => { r.pause(true); offs.forEach((off) => off()); removeEventListener('hashchange', leave); };
   addEventListener('hashchange', leave);
@@ -481,11 +624,13 @@ function screenGame(remote) {
     status.style.color = r.result ? '' : colorOf(turn);
     status.textContent = r.result ? t('result.title')
       : online && !r.online ? t('online.offline')
+      : isHuman(turn) && hereSeats().length === 1 ? t('game.yourturn')
       : thinking === turn ? t('game.thinking', { name: names()[turn] })
         : t('game.turn', { name: names()[turn] });
     renderActions();
     players.querySelector('.turn')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const played = online ? r.info().seq > 0 : r.match.history.length > 0;
+    if (r.result && played) finishGame();
     if (r.result && !resultShown && played) { resultShown = true; showResult(); }
   }
 
@@ -504,6 +649,16 @@ function screenGame(remote) {
       rank += group.length;
     }
     const title = winners.length > 1 ? t('result.tie') : t('result.winner', { name: names()[winners[0]] });
+    const lang = currentLang();
+    const achieved = (fresh || []).map((id) => ACHIEVEMENTS.find(([a]) => a === id)).filter(Boolean)
+      .map(([, de, en]) => h('p', { class: 'ach got' }, '★ ' + t('result.achievement', { name: lang === 'de' ? de : en })));
+    const info = online ? r.info() : null;
+    const rematchButtons = !online ? [] : r.isHost
+      ? (info.rematch ? [h('a', { class: 'btn primary', href: `#/p/${info.rematch}` }, t('result.rematch.open'))]
+        : [h('button', { class: 'btn primary', type: 'button', onclick: (ev) => onlineRematch(ev, false) }, t('result.rematch')),
+          h('button', { class: 'btn', type: 'button', onclick: (ev) => onlineRematch(ev, true) }, t('result.rematch.same'))])
+      : info.rematch && r.mine.length ? [h('button', { class: 'btn primary', type: 'button', onclick: followRematch }, t('result.rematch.accept'))]
+        : [h('p', { class: 'muted' }, t('result.rematch.wait'))];
     announce(title);
     overlay.replaceChildren(
       h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true' },
@@ -511,14 +666,47 @@ function screenGame(remote) {
           h('h2', {}, title),
           h('p', { class: 'muted' }, t(`result.${res.reason}`)),
           ...rows,
+          ...achieved,
           !online && h('button', { class: 'btn primary', type: 'button', onclick: () => rematch(false) }, t('result.rematch')),
           !online && h('button', { class: 'btn', type: 'button', onclick: () => rematch(true) }, t('result.rematch.same')),
-          online && h('a', { class: 'btn primary', href: '#/neu' }, t('start.new')),
+          ...rematchButtons,
+          online && h('a', { class: 'btn', href: '#/neu' }, t('start.new')),
           h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('result.view')),
           h('a', { class: 'btn', href: '#/' }, t('game.quit')),
         ),
       ),
     );
+  }
+
+  async function onlineRematch(ev, sameShape) {
+    ev.target.disabled = true;
+    const o = r.info().options;
+    let shape = o.shape;
+    if (!sameShape && o.source === 'random') shape = randomShape(targetBoxes(r.seats.length, o.size), Math.floor(Math.random() * 1e9));
+    try {
+      const next = await r.rematch({ shape });
+      leave();
+      r.close();
+      room = next;
+      location.hash = `#/p/${next.code}`;
+    } catch (e) {
+      ev.target.disabled = false;
+      announce(t(`error.${e.code || 'network'}`));
+    }
+  }
+
+  async function followRematch(ev) {
+    ev.target.disabled = true;
+    try {
+      const next = await r.followRematch();
+      leave();
+      r.close();
+      room = next;
+      location.hash = `#/p/${next.code}`;
+    } catch (e) {
+      ev.target.disabled = false;
+      announce(t(`error.${e.code || 'network'}`));
+    }
   }
 
   function rematch(sameShape) {
@@ -544,9 +732,11 @@ function screenGame(remote) {
     h('div', { class: 'game' },
       h('div', { class: 'bar' },
         players,
+        online && r.mine.length > 0 && h('button', { class: 'btn small', type: 'button', 'aria-label': t('reaction.title'), onclick: reactions }, '☺'),
         h('button', { class: 'btn small', type: 'button', 'aria-label': t('game.menu'), onclick: menu }, '☰'),
       ),
       status,
+      toast,
       h('div', { class: 'board-wrap' }, svg),
       actions,
       overlay,
@@ -618,11 +808,12 @@ function screenLobby(r) {
     ].filter(Boolean));
   };
 
+  rememberOnline(r.code, r.mine);
   const offs = [
-    r.on('state', render),
+    r.on('state', () => { rememberOnline(r.code, r.mine); render(); }),
     r.on('error', ({ code }) => { msg.textContent = t(`error.${code}`); }),
     r.on('connection', ({ online }) => { msg.textContent = online ? '' : t('online.offline'); }),
-    r.on('deleted', () => { location.hash = '#/'; }),
+    r.on('deleted', () => { forgetOnline(r.code); location.hash = '#/'; }),
   ];
   const leave = () => { offs.forEach((o) => o()); removeEventListener('hashchange', leave); };
   addEventListener('hashchange', leave);
@@ -676,7 +867,10 @@ function screenInfo() {
         h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: settings.vibrate, onchange: (e) => { settings.vibrate = e.target.checked; store.set('settings', settings); } }), t('info.vibrate')),
       ),
       h('div', { class: 'card' },
+        h('h2', {}, t('info.privacy.title')),
         h('p', {}, t('info.privacy')),
+        h('p', {}, t('info.privacy.online')),
+        h('p', {}, t('info.privacy.storage')),
         h('p', {}, t('info.age')),
         h('p', { class: 'muted' }, t('info.licenses')),
         h('button', {
@@ -697,6 +891,7 @@ function route() {
   if (path === '/neu') return screenNew();
   if (path === '/form') return screenEditor();
   if (path === '/spiel') return screenGame();
+  if (path === '/partien') return screenGames();
   const online = path.match(/^\/p\/([2-9A-Za-z]{6})$/);
   if (online) return screenOnline(online[1]);
   if (path === '/regeln') return screenRules();

@@ -78,8 +78,27 @@ try {
   await host.waitForSelector('.overlay', { timeout: 5000 });
   await guest.waitForSelector('.overlay', { timeout: 5000 });
   if (shots) await guest.screenshot({ path: `${shots}/online-ende.png` });
+  // Kurzreaktion vom Gast, Anzeige beim Gastgeber.
+  await guest.click('button:has-text("Feld ansehen")');
+  await guest.click('button[aria-label="Kurzreaktion"]');
+  await guest.click('button.chip:has-text("Gut gespielt!")');
+  await host.waitForSelector('.toast.show:has-text("Ben: Gut gespielt!")', { timeout: 5000 });
+  // Revanche: Gastgeber legt an, Gast nimmt an und landet auf seinem alten Platz.
+  await host.click('.overlay button:has-text("Revanche")');
+  await host.waitForURL((u) => /#\/p\/[2-9A-Z]{6}$/.test(u.href) && !u.href.endsWith(code));
+  const code2 = host.url().split('/').pop();
+  await guest.click('button:has-text("Ergebnis")').catch(() => {});
+  await guest.click('button:has-text("Revanche annehmen")', { timeout: 10000 });
+  await guest.waitForURL((u) => u.href.endsWith(code2));
+  await guest.waitForSelector('text=Warte auf den Start');
+  await host.waitForSelector('.seat:has-text("Ben")');
+  // Meine Partien beim Gastgeber: beide Codes, die Revanche in der Lobby.
+  await host.goto(`${base}/#/partien`);
+  await host.waitForSelector(`a:has-text("${code2} · Lobby")`, { timeout: 10000 });
+  await host.waitForSelector(`a:has-text("${code} · Beendet")`, { timeout: 10000 });
+  if (shots) await host.screenshot({ path: `${shots}/online-partien.png`, fullPage: true });
   const hScroll = await guest.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-  console.log('online', { code, moves, loops: guard, hScroll, errors });
+  console.log('online', { code, rematch: true, moves, loops: guard, hScroll, errors });
   if (errors.length || hScroll) failed = true;
 } catch (e) {
   console.error(e);

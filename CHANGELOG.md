@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.5.0 – 22.12.2026
+
+- M5 (Teil 1, ohne Anmeldung), Kern v0.3.1.
+- Revanche online: Der Gastgeber legt sie an (neue oder gleiche Form), Gäste nehmen sie mit einem Tipp an und behalten ihren Platz.
+- Kurzreaktionen online: 8 feste Texte, Anzeige über dem Feld.
+- „Meine Partien“ (`#/partien`): lokale Partie und Online-Partien mit „Du bist dran“, „Warten auf …“, „Lobby“, „Beendet“. Verschwundene Partien fallen heraus. „Mit Code beitreten“ auf Start und in „Meine Partien“.
+- Statuszeile „Du bist dran“, wenn genau ein Platz an diesem Gerät sitzt.
+- Erfolge und Zahlen (`kk.v1.stats`) und die Kopie für die TrueGames-App (`truegames.progress` v1). Neue Erfolge stehen im Ergebnis. Die Datei besteht `tools/check-progress.mjs` des Katalogs.
+- Datenschutzhinweis für Online-Partien im Info-Bildschirm. „Alle Daten löschen“ entfernt auch die Platz-Schlüssel.
+- Härtung: Sicherheits-Header (`public/_headers`: CSP, nosniff, Referrer-Policy, Permissions-Policy, COOP).
+
 ## 0.4.0 – 22.12.2026
 
 - M4: Online-Partien ohne Anmeldung (Kern v0.2.0). Sitzart „Einladen“; mit ihr legt „Online-Partie anlegen“ eine Partie auf dem Server an.

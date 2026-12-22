@@ -1,6 +1,6 @@
 # Käsekästchen – Architektur
 
-Stand: 22.12.2026 · Status: M4 ohne Anmeldung umgesetzt (Version 0.4.0, Kern v0.2.0), läuft auf `kaesekaestchen.byoernn.workers.dev` · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 22.12.2026 · Status: M5 Teil 1 umgesetzt (Version 0.5.0, Kern v0.3.1), läuft auf `kaesekaestchen.byoernn.workers.dev` · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Käsekästchen nutzt den TrueGames CoreService. Diese Datei beschreibt nur, was das Spiel selbst baut. Alles Gemeinsame steht in der [Architektur von truegames-core](https://github.com/byoernn/truegames-core/blob/main/docs/architektur.md). Regeln, Bildschirme, KI und Inhalte stehen in [spiel.md](spiel.md).
 
@@ -85,6 +85,8 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 | K7 | 22.12.2026 | Schrift Patrick Hand (OFL 1.1), lokal als WOFF2 | Handschrift-Optik ohne Fremd-Host |
 | K8 | 22.12.2026 | Version in `version.txt`; die Action `release.yml` legt Tag und Release an | Einheitliches Schema aller TrueGames-Repos; Tags entstehen nie von Hand |
 | K9 | 22.12.2026 | Kern ohne Build über `/vendor/truegames-core/` | Der Browser lädt die ES-Module des Kerns direkt; der KI-Worker des Kerns lädt das Plugin über `pluginUrl` |
+| K15 | 22.12.2026 | Erfolge im Client aus beobachteten Zügen (`src/ui/progress.js`), nicht aus der Zugliste | Online kennt der Client nur die Sicht, nicht die Zugliste. Der Beobachter liegt pro Partie in `kk.v1.track`. |
+| K16 | 22.12.2026 | Revanche online legt der Client des Gastgebers an; der alte Raum verteilt nur den Code | Kein Durable Object muss ein anderes anlegen; gleiche Begrenzungen im Gate wie jede neue Partie |
 | K12 | 22.12.2026 | Cloudflare-Dateien ohne Bündeln: `tools/assemble.mjs` kopiert `public/`, `src/` und den Kern nach `dist/` (gleiche Pfade wie der Entwicklungs-Server) | Bleibt bei K6 (kein Build). Nur der Worker wird von Wrangler gebündelt. |
 | K13 | 22.12.2026 | Online lokal über Miniflare im Entwicklungs-Server (`/api/*` und WebSocket weitergeleitet) | Online-Tests ohne Cloudflare-Konto und ohne Deploy |
 | K14 | 22.12.2026 | KI in Workers: Knoten-Obergrenze statt Zeitbudget (tiefe Suche 3000, Paritätssuche 40 Knoten pro ms Budget) | `Date.now()` steht in Workers während einer Rechnung still. Ohne Grenze könnte ein KI-Zug das CPU-Limit sprengen. |

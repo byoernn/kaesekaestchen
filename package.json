@@ -1,6 +1,6 @@
 {
   "name": "kaesekaestchen",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Käsekästchen: Web-Spiel in Karopapier-Optik für TrueGames",
@@ -17,7 +17,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "truegames-core": "github:byoernn/truegames-core#v0.2.0"
+    "truegames-core": "github:byoernn/truegames-core#v0.3.1"
   },
   "devDependencies": {
     "miniflare": "^4.20251217.0"

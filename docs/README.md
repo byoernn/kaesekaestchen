@@ -10,13 +10,13 @@ Stand: 22.12.2026
 
 ## Offene Punkte
 
-- [ ] Erfolge für die TrueGames-App (`truegames.progress`: `ki_1` bis `ki_4`, `doppelkreuz` usw.) schreibt das Spiel noch nicht.
 
 - [ ] Feld auf kleinen Handys: Mini-Karte bei Punktabstand unter 36 px fehlt noch (Zoom und „Zug bestätigen“ unter 28 px sind da).
 - [ ] Regeln mit Animationen: M1 zeigt die Regeln nur als Text.
 - [ ] Tafel-Modus: Kratzgeräusch (Option, Standard aus) fehlt noch.
 - [x] Test-Deploy auf `https://kaesekaestchen.byoernn.workers.dev` über Workers Builds (22.12.2026). Jeder Push auf `main` deployt. Geprüft: Online-E2E mit zwei Browsern (`BASE=… npm run e2e`), KI-Stufe 4 im Durable Object (Antwort höchstens 1 s einschließlich 600 ms Bedenkzeit).
-- [ ] Online-Revanche, „Meine Partien“ über Geräte und Anmeldung folgen mit M3a und M5.
-- [ ] Online zeigt die Statuszeile „{Name} ist dran“ auch für den eigenen Sitz; „Du bist dran“ wäre klarer.
+- [ ] „Meine Partien“ über mehrere Geräte, Anmeldung, Auslagern und Wiederherstellen folgen nach M3a.
+- [ ] Secret `TG_SALT` im Cloudflare-Dashboard setzen (Worker `kaesekaestchen` → Settings → Variables and Secrets, Typ Secret, Zufallswert ab 32 Zeichen). Ohne Secret ist der Adress-Hash umkehrbar.
+- [ ] Katalog-Eintrag: `truegamesProgress: true` setzen, sobald der Branch `claude/progress-format` in `truegames-catalog` gemergt ist.
 - Gespeicherte Partien aus M1 (altes Format) werden beim ersten Start verworfen.
 - Die Punkte zu Kern und Anmeldung stehen in `truegames-core/docs/README.md`.

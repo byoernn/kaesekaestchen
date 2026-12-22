@@ -2,7 +2,7 @@
 
 Das klassische Stift-und-Papier-Spiel in Karopapier-Optik, für beliebig viele Personen auf frei geformten Feldern. Lokal an einem Gerät gegen Freunde oder vier KI-Stufen, online per Link oder Code. Läuft offline als Web-App und in der TrueGames-App.
 
-Status: Version 0.4.0 (M4 ohne Anmeldung): lokal mit Sitzen „Hier“ und „KI“ (vier Stufen, im Web Worker), online mit Sitzen „Einladen“ über einen Einladungslink (Gast-Sitze, Kern v0.2.0). Läuft auf https://kaesekaestchen.byoernn.workers.dev (Workers Builds, Deploy bei jedem Push auf `main`).
+Status: Version 0.5.0 (M5 Teil 1, ohne Anmeldung): lokal mit Sitzen „Hier“ und „KI“ (vier Stufen, im Web Worker), online mit Sitzen „Einladen“ über einen Einladungslink (Gast-Sitze, Kern v0.2.0). Läuft auf https://kaesekaestchen.byoernn.workers.dev (Workers Builds, Deploy bei jedem Push auf `main`).
 
 ## Starten
 

@@ -1,9 +1,9 @@
 // Service Worker: Offline-Betrieb. Cache-first für eigene Dateien, Version im Namen.
-const CACHE = 'kk-v0.4.0';
+const CACHE = 'kk-v0.5.0';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg',
   'fonts/patrick-hand-latin.woff2', 'fonts/patrick-hand-latin-ext.woff2',
-  'src/ui/app.js', 'src/ui/board.js', 'src/ui/store.js', 'src/ui/names.js',
+  'src/ui/app.js', 'src/ui/board.js', 'src/ui/store.js', 'src/ui/names.js', 'src/ui/progress.js',
   'src/rules/rules.js', 'src/rules/shape.js', 'src/rules/topology.js', 'src/shapes/shapes.js',
   'src/i18n/i18n.js', 'src/i18n/de.json', 'src/i18n/en.json',
   'src/plugin/index.js', 'src/ai/ai.js', 'src/ai/chains.js', 'src/ai/parity.js', 'src/ai/deep.js', 'src/ai/exact.js',

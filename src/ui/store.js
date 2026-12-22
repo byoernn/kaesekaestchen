@@ -22,7 +22,7 @@ export const store = {
     try {
       const s = ls();
       if (!s) return;
-      for (const k of Object.keys(s)) if (k.startsWith(PREFIX) || k === 'truegames.progress') s.removeItem(k);
+      for (const k of Object.keys(s)) if (k.startsWith(PREFIX) || k === 'truegames.progress' || k === 'truegames.seats.v1') s.removeItem(k);
     } catch { /* gesperrt */ }
   },
 };

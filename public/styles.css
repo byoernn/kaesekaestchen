@@ -170,3 +170,10 @@ svg.board .letter { font-family: var(--hand); font-size: 0.62px; text-anchor: mi
 /* Online */
 .status.offline { opacity: 0.6; font-style: italic; }
 .code { font-size: 1.4em; letter-spacing: 0.15em; }
+
+/* Kurzreaktionen, Erfolge, Code-Eingabe */
+.toast { min-height: 1.4em; text-align: center; opacity: 0; transition: opacity 0.3s; font-weight: bold; }
+.toast.show { opacity: 1; }
+.ach { opacity: 0.55; }
+.ach.got { opacity: 1; }
+.code-input { width: 7em; text-transform: uppercase; letter-spacing: 0.15em; }

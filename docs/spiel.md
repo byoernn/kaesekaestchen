@@ -219,7 +219,7 @@ Käsekästchen nutzt kein `xp` und kein `level`, nur Erfolge und Zahlen. Es schr
 | `raetsel` (ab M7) | Gelöste Rätsel / Puzzles solved |
 | `sterne` (ab M7) | Sterne / Stars |
 
-Partien mit Rückgängig zählen für keinen Erfolg und keine Zahl außer `partien`. Die Erfolge für Rätsel stehen erst ab M7 in der Datei, damit Version 1 keine unerreichbaren Erfolge zeigt. Vor jedem Release prüft `tools/check-progress.mjs` eine Beispieldatei aus dem Spiel.
+Partien, in denen jemand Rückgängig benutzt hat, zählen für keinen Erfolg und keine Zahl außer `partien`. Ein Sieg zählt nur gegen andere: Sitzen alle Plätze an diesem Gerät, zählt kein Sieg. Doppelkreuz heißt: Der Zug schließt kein Kästchen, obwohl eines schließbar war, und lässt ein Kästchenpaar übrig, das die Gegenseite mit einem Strich nehmen kann. Die Erfolge für Rätsel stehen erst ab M7 in der Datei, damit Version 1 keine unerreichbaren Erfolge zeigt. Vor jedem Release prüft `tools/check-progress.mjs` eine Beispieldatei aus dem Spiel.
 
 ## 7. Repo, Katalog und Tests
 
@@ -273,7 +273,7 @@ test/         Regeln, Formen, KI, Plugin, E2E
 4. **M3** KI: vier Stufen im Web Worker, Stärketests bestanden. Erledigt am 22.12.2026 (Version 0.3.0): Stufe 2 gegen 1: 95 %, 3 gegen 2: 80,5 %, 4 gegen 3: 83 %, je 200 Partien.
 5. **M3a** `truegames-id`: Passkey, Google, Microsoft, Discord, GitHub, Geräte-Code, Kontoseite. Anbieter-Zugänge legt der Inhaber an.
 6. **M4** Online: Worker, GameRoom, Gate, `RemoteRoom`, Lobby, KI im Durable Object. Test-Deploy auf workers.dev nur nach Freigabe. Umgesetzt am 22.12.2026 (Version 0.4.0, Kern v0.2.0) ohne Anmeldung: Spontan-Partien mit Gast-Sitzen, lokal in Miniflare getestet. Test-Deploy auf `kaesekaestchen.byoernn.workers.dev` am 22.12.2026.
-7. **M5** Feinschliff: Formeditor, Meine Partien, Revanche, Anmeldung, Auslagern und Wiederherstellen, Aufräumen, Datenschutzhinweis, Härtung.
+7. **M5** Feinschliff: Formeditor, Meine Partien, Revanche, Anmeldung, Auslagern und Wiederherstellen, Aufräumen, Datenschutzhinweis, Härtung. Teil 1 am 22.12.2026 (Version 0.5.0): Meine Partien, Revanche online, Kurzreaktionen, Erfolge (`truegames.progress`), Datenschutzhinweis, Sicherheits-Header. Anmeldung sowie Auslagern und Wiederherstellen folgen nach M3a, denn nur Partien mit Anmeldung haben keine Frist.
 8. **M6** Katalogreif: PWA offline, Screenshots, Kuratierungs-Checkliste, Katalog-Eintrag.
 9. **M7** Rätsel „Gewinne von hier aus“: Generator und Löser, 4 Hefte, Rätsel des Tages, eigene Rätsel (Abschnitt 9).
 
