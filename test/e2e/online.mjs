@@ -16,6 +16,7 @@ try {
   const open = async (opts) => {
     const ctx = await browser.newContext({ locale: 'de-DE', ...opts });
     const page = await ctx.newPage();
+    if (process.env.BASE) page.setDefaultTimeout(60000); // Live-Instanz: Antwortzeiten schwanken
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     return page;
