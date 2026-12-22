@@ -166,3 +166,7 @@ svg.board .letter { font-family: var(--hand); font-size: 0.62px; text-anchor: mi
   h1 { font-size: 36px; }
   .title h1 { font-size: 44px; }
 }
+
+/* Online */
+.status.offline { opacity: 0.6; font-style: italic; }
+.code { font-size: 1.4em; letter-spacing: 0.15em; }

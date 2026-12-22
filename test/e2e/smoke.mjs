@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const PORT = 8123;
-const server = spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(PORT), OFFLINE: '1' }, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 400));
 const shots = process.env.SHOTS || '';
 const browser = await chromium.launch();
@@ -19,7 +19,7 @@ try {
     await page.goto(`http://localhost:${PORT}/`);
     await page.click('a[href="#/neu"]');
     await page.click('button.chip >> nth=1'); // Vorlage Quadrat
-    if (name === 'phone') { await page.click('.seat button.chip >> nth=1'); } // zweiter Sitz: KI → Hier
+    if (name === 'phone') { await page.click('.seat button.chip >> nth=1'); await page.click('.seat button.chip >> nth=1'); } // zweiter Sitz: KI → Einladen → Hier
     if (shots) await page.screenshot({ path: `${shots}/${name}-neu.png`, fullPage: true });
     await page.click('button.btn.primary');
     await page.waitForSelector('svg.board .dot');

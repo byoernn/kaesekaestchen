@@ -132,7 +132,7 @@ function dominoEdge(state, topo, e) {
   return e2;
 }
 
-export function chooseChains(state, seat, { rng, budgetMs = 300, classified, maxSafe = 10 }) {
+export function chooseChains(state, seat, { rng, budgetMs = 300, maxNodes = Infinity, classified, maxSafe = 10 }) {
   const { closing, safe, giving, topo } = classified ?? classify(state);
   const canPass = !state.zugzwang;
 
@@ -153,7 +153,7 @@ export function chooseChains(state, seat, { rng, budgetMs = 300, classified, max
 
   if (safe.length) {
     if (!canPass && safe.length <= maxSafe) {
-      const m = paritySearch(state, topo, { budgetMs, maxSafe, rng });
+      const m = paritySearch(state, topo, { budgetMs, maxNodes, maxSafe, rng });
       if (m) return { e: m.e };
     }
     return { e: pick(safe, rng) };

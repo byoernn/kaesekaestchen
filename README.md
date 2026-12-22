@@ -2,7 +2,7 @@
 
 Das klassische Stift-und-Papier-Spiel in Karopapier-Optik, für beliebig viele Personen auf frei geformten Feldern. Lokal an einem Gerät gegen Freunde oder vier KI-Stufen, online per Link oder Code. Läuft offline als Web-App und in der TrueGames-App.
 
-Status: M2 fertig: Partien laufen über den TrueGames-Kern (`LocalRoom`), lokal mit Sitzen „Hier“ und „KI“ (Stufe 1 und 2, im Web Worker). Noch ohne Online-Partien.
+Status: Version 0.4.0 (M4 ohne Anmeldung): lokal mit Sitzen „Hier“ und „KI“ (vier Stufen, im Web Worker), online mit Sitzen „Einladen“ über einen Einladungslink (Gast-Sitze, Kern v0.2.0). Noch nicht auf Cloudflare veröffentlicht.
 
 ## Starten
 

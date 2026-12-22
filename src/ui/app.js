@@ -1,5 +1,5 @@
-// Einstieg der Web-App: Routen, Bildschirme, lokale Partien an einem Gerät.
-// Partien laufen über den TrueGames-Kern (LocalRoom). Sitze „Hier“ und „KI“; Online-Partien ab M4.
+// Einstieg der Web-App: Routen, Bildschirme, Partien über den TrueGames-Kern.
+// Sitze „Hier“ und „KI“ laufen lokal (LocalRoom). Ein Sitz „Einladen“ macht eine Online-Partie (RemoteRoom).
 import { t, setCatalog, pickLang, currentLang, LANGS } from '../i18n/i18n.js';
 import { scores } from '../rules/rules.js';
 import { createCore } from '../../vendor/truegames-core/client/index.js';
@@ -12,6 +12,7 @@ import { store } from './store.js';
 import { cleanName, initialOf } from './names.js';
 
 export const MAX_LOCAL = 16;
+export const MAX_ONLINE = 12;
 
 const PALETTE_LIGHT = ['#1f4fb5', '#c62828', '#2e7d32', '#222222', '#6a1b9a', '#e65100', '#00838f', '#ad1457', '#6d4c41', '#827717', '#616161', '#b8860b'];
 const PALETTE_DARK = ['#8fb4ff', '#ff8a80', '#a5d6a7', '#f5f5f5', '#ce93d8', '#ffb74d', '#80deea', '#f48fb1', '#d7b49e', '#dce775', '#bdbdbd', '#ffd54f'];
@@ -22,7 +23,7 @@ const dark = matchMedia('(prefers-color-scheme: dark)');
 
 let settings = store.get('settings', { marking: 'hatch', vibrate: true, names: [] });
 let draft = null; // Entwurf „Neue Partie“
-let room = null; // LocalRoom der laufenden Partie
+let room = null; // LocalRoom oder RemoteRoom der laufenden Partie
 const core = createCore({ plugin, pluginUrl: new URL('../plugin/index.js', import.meta.url) });
 
 function aiName(level) {
@@ -73,11 +74,16 @@ function screenStart() {
       h('div', { class: 'stack' },
         running && h('a', { class: 'btn primary', href: '#/spiel' }, t('start.continue')),
         h('a', { class: running ? 'btn' : 'btn primary', href: '#/neu' }, t('start.new')),
+        ...onlineCodes().map((code) => h('a', { class: 'btn', href: `#/p/${code}` }, t('start.online', { code }))),
         h('a', { class: 'btn', href: '#/regeln' }, t('start.rules')),
         h('a', { class: 'btn', href: '#/info' }, t('start.info')),
       ),
     ),
   );
+}
+
+function onlineCodes() {
+  try { return core.myRemoteCodes().slice(-5).reverse(); } catch { return []; }
 }
 
 // ---------- Neue Partie ----------
@@ -132,6 +138,9 @@ function screenNew() {
   const rerender = () => screenNew();
   const chip = (label, pressed, onclick) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(pressed), onclick }, label);
   const customShapes = store.get('shapes', []);
+  const online = d.seats.some((s) => s.kind === 'invite');
+  if (!error && online && !d.seats.some((s) => s.kind === 'here')) error = 'no_host_seat';
+  if (!error && online && d.seats.length > MAX_ONLINE) error = 'bad_seat_count';
 
   const seats = d.seats.map((seat, i) =>
     h('div', { class: 'seat' },
@@ -139,11 +148,13 @@ function screenNew() {
       h('button', {
         class: 'chip', type: 'button', 'aria-label': t('seat.kind.label', { n: i + 1 }),
         onclick: () => {
-          d.seats[i] = seat.kind === 'here' ? { kind: 'ai', level: 2 } : { kind: 'here', name: (settings.names || [])[i] || t('new.seat.default', { n: i + 1 }) };
+          const name = (settings.names || [])[i] || t('new.seat.default', { n: i + 1 });
+          d.seats[i] = seat.kind === 'here' ? { kind: 'ai', level: 2 } : seat.kind === 'ai' ? { kind: 'invite' } : { kind: 'here', name };
           rerender();
         },
-      }, seat.kind === 'here' ? t('seat.here') : t('seat.ai')),
-      seat.kind === 'here'
+      }, t(`seat.${seat.kind}`)),
+      seat.kind === 'invite' ? h('span', { class: 'muted' }, t('seat.invite.hint'))
+      : seat.kind === 'here'
         ? h('input', { value: seat.name, maxlength: 16, 'aria-label': t('new.seat.name', { n: i + 1 }), oninput: (ev) => { seat.name = ev.target.value; } })
         : h('span', { class: 'chips' }, ...Array.from({ length: plugin.ai.levels }, (_, k) => k + 1).map((lv) =>
           chip(aiName(lv), seat.level === lv, () => { seat.level = lv; rerender(); }))),
@@ -197,7 +208,7 @@ function screenNew() {
       h('p', { class: 'muted', id: 'name-error', role: 'alert' }),
       h('div', { class: 'row spread' },
         h('a', { class: 'btn', href: '#/' }, t('new.back')),
-        h('button', { class: 'btn primary', type: 'button', disabled: !!error, onclick: () => startFromDraft(shape) }, t('new.go')),
+        h('button', { class: 'btn primary', type: 'button', disabled: !!error, onclick: (ev) => { ev.target.disabled = true; startFromDraft(shape).finally(() => { ev.target.disabled = false; }); } }, online ? t('new.go.online') : t('new.go')),
       ),
     ),
   );
@@ -208,12 +219,13 @@ async function startFromDraft(shape) {
   const seats = [];
   const err = (code) => { document.getElementById('name-error').textContent = t(`error.${code}`); };
   for (const s of d.seats) {
+    if (s.kind === 'invite') { seats.push({ kind: 'invite' }); continue; }
     const name = s.kind === 'ai' ? aiName(s.level) : cleanName(s.name);
     if (!name) return err('bad_name');
-    if (seats.some((x) => x.name.toLowerCase() === name.toLowerCase())) {
+    if (seats.some((x) => x.name && x.name.toLowerCase() === name.toLowerCase())) {
       if (s.kind === 'here') return err('name_taken');
       let k = 2;
-      while (seats.some((x) => x.name.toLowerCase() === `${name} ${k}`.toLowerCase())) k++;
+      while (seats.some((x) => x.name && x.name.toLowerCase() === `${name} ${k}`.toLowerCase())) k++;
       seats.push({ kind: 'ai', level: s.level, name: `${name} ${k}` });
       continue;
     }
@@ -225,8 +237,9 @@ async function startFromDraft(shape) {
     room?.close();
     room = await core.createRoom({ options: { shape, zugzwang: d.zugzwang, undo: d.undo, first: d.first === 'seat1' ? 'seat1' : 'random', source: d.source, size: d.size }, seats });
   } catch (e) {
-    return err(e.code || 'bad_name');
+    return err(e.code || 'network');
   }
+  if (room.kind === 'remote') { location.hash = `#/p/${room.code}`; return; }
   saveRoom();
   location.hash = '#/spiel';
 }
@@ -324,12 +337,12 @@ function screenEditor() {
 // ---------- Spielfeld ----------
 
 function saveRoom() {
-  if (room) store.set('local', room.snapshot());
+  if (room?.kind === 'local') store.set('local', room.snapshot());
 }
 
 /** Gespeicherte Partie laden. Altes Format aus M1 (ohne v) wird verworfen. */
 function loadRoom() {
-  if (room && !room.closed) return room;
+  if (room && !room.closed && room.kind === 'local') return room;
   const snap = store.get('local', null);
   if (!snap || snap.v !== 1) return null;
   try {
@@ -340,11 +353,14 @@ function loadRoom() {
   }
 }
 
-function screenGame() {
-  if (!loadRoom()) { location.hash = '#/neu'; return; }
-  const r = room;
-  const names = () => r.seats.map((s) => s.name);
-  const isHuman = (seat) => r.seats[seat]?.kind === 'here';
+function screenGame(remote) {
+  if (!remote && !loadRoom()) { location.hash = '#/neu'; return; }
+  const r = remote || room;
+  const online = r.kind === 'remote';
+  // Lokal liegt der Stand in r.state, online in der Sicht, die der Server schickt.
+  const st = () => (online ? r.view : r.state);
+  const names = () => r.seats.map((s) => s.name || t('lobby.free'));
+  const isHuman = (seat) => r.mine.includes(seat);
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'board');
@@ -360,8 +376,8 @@ function screenGame() {
   let resultShown = false;
 
   const board = createBoard(svg, {
-    canMove: () => !r.result && isHuman(r.state.turn),
-    onMove: (edge) => r.move(r.state.turn, { e: edge }),
+    canMove: () => !r.result && isHuman(st().turn) && (!online || r.online),
+    onMove: (edge) => r.move(st().turn, { e: edge }),
     onSelect: () => renderActions(),
   });
 
@@ -378,12 +394,20 @@ function screenGame() {
     r.on('thinking', ({ seat }) => { thinking = seat; render(); }),
     r.on('undone', () => { resultShown = false; overlay.replaceChildren(); }),
     r.on('state', () => {
+      if (online && r.status === 'lobby') { leave(); screenOnline(r.code); return; }
       saveRoom();
-      board.update(r.state, lastEdge);
+      board.update(st(), lastEdge);
       lastEdge = -1;
       render();
     }),
   ];
+  if (online) {
+    offs.push(
+      r.on('connection', ({ online: up }) => { status.classList.toggle('offline', !up); render(); }),
+      r.on('error', ({ code }) => { if (code !== 'stale_seq') announce(t(`error.${code}`)); }),
+      r.on('deleted', () => { leave(); location.hash = '#/'; }),
+    );
+  }
   const leave = () => { r.pause(true); offs.forEach((off) => off()); removeEventListener('hashchange', leave); };
   addEventListener('hashchange', leave);
 
@@ -403,7 +427,7 @@ function screenGame() {
   }
 
   function menu() {
-    const seat = r.state.turn;
+    const seat = st().turn;
     overlay.replaceChildren(
       h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true', onclick: (e) => { if (e.target.classList.contains('overlay')) overlay.replaceChildren(); } },
         h('div', { class: 'card stack' },
@@ -412,6 +436,11 @@ function screenGame() {
             class: 'btn', type: 'button',
             onclick: () => confirmDialog(t('game.resign.confirm', { name: names()[seat] }), () => r.resign(seat)),
           }, t('game.resign')),
+          online && !r.result && r.isHost && h('div', { class: 'stack' },
+            h('p', { class: 'muted' }, t('online.absent')),
+            ...st().order.filter((x) => !r.mine.includes(x) && r.seats[x]?.kind === 'human' && !st().out.includes(x)).map((x) =>
+              h('button', { class: 'btn small', type: 'button', onclick: () => confirmDialog(t('online.markResigned.confirm', { name: names()[x] }), () => r.markResigned(x)) }, t('online.markResigned', { name: names()[x] })))),
+          online && h('p', { class: 'muted' }, t('lobby.code') + ': ' + r.code),
           h('a', { class: 'btn', href: '#/' }, t('game.quit')),
           h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('game.back')),
         ),
@@ -420,11 +449,11 @@ function screenGame() {
   }
 
   function renderPlayers() {
-    const sc = scores(r.state);
+    const sc = scores(st());
     players.replaceChildren(
-      ...r.state.order.map((s) =>
+      ...st().order.map((s) =>
         h('div', {
-          class: `player${!r.result && s === r.state.turn ? ' turn' : ''}${r.state.out.includes(s) ? ' out' : ''}`,
+          class: `player${!r.result && s === st().turn ? ' turn' : ''}${st().out.includes(s) ? ' out' : ''}`,
           style: `color:${colorOf(s)}`,
           title: t('game.score', { count: sc[s] }),
         },
@@ -437,25 +466,27 @@ function screenGame() {
   }
 
   function renderActions() {
-    const human = !r.result && isHuman(r.state.turn);
+    const human = !r.result && isHuman(st().turn);
     actions.replaceChildren(...[
-      human && !r.state.zugzwang && h('button', { class: 'btn', type: 'button', onclick: () => confirmDialog(t('game.pass.confirm'), () => r.move(r.state.turn, { pass: true })) }, t('game.pass')),
+      human && !st().zugzwang && h('button', { class: 'btn', type: 'button', onclick: () => confirmDialog(t('game.pass.confirm'), () => r.move(st().turn, { pass: true })) }, t('game.pass')),
       human && board.confirmMode && h('button', { class: 'btn primary', type: 'button', disabled: board.selection < 0, onclick: () => board.confirmSelection() }, '✓ ' + t('game.confirm')),
-      r.state.undo && h('button', { class: 'btn', type: 'button', disabled: !r.canUndo(), onclick: () => r.undo() }, '↶ ' + t('game.undo')),
+      st().undo && h('button', { class: 'btn', type: 'button', disabled: !r.canUndo(), onclick: () => r.undo() }, '↶ ' + t('game.undo')),
       r.result && h('button', { class: 'btn primary', type: 'button', onclick: showResult }, t('result.title')),
     ].filter(Boolean));
   }
 
   function render() {
     renderPlayers();
-    const turn = r.state.turn;
+    const turn = st().turn;
     status.style.color = r.result ? '' : colorOf(turn);
     status.textContent = r.result ? t('result.title')
+      : online && !r.online ? t('online.offline')
       : thinking === turn ? t('game.thinking', { name: names()[turn] })
         : t('game.turn', { name: names()[turn] });
     renderActions();
     players.querySelector('.turn')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (r.result && !resultShown && r.match.history.length) { resultShown = true; showResult(); }
+    const played = online ? r.info().seq > 0 : r.match.history.length > 0;
+    if (r.result && !resultShown && played) { resultShown = true; showResult(); }
   }
 
   function showResult() {
@@ -466,7 +497,7 @@ function screenGame() {
     for (const group of res.ranking) {
       for (const s of group) {
         rows.push(h('div', { class: 'rank', style: `color:${colorOf(s)}` },
-          h('span', {}, t('result.rank', { rank }) + ' · ' + names()[s] + (r.state.out.includes(s) ? ' ✗' : '')),
+          h('span', {}, t('result.rank', { rank }) + ' · ' + names()[s] + (st().out.includes(s) ? ' ✗' : '')),
           h('span', {}, t('game.score', { count: res.scores[s] })),
         ));
       }
@@ -480,8 +511,9 @@ function screenGame() {
           h('h2', {}, title),
           h('p', { class: 'muted' }, t(`result.${res.reason}`)),
           ...rows,
-          h('button', { class: 'btn primary', type: 'button', onclick: () => rematch(false) }, t('result.rematch')),
-          h('button', { class: 'btn', type: 'button', onclick: () => rematch(true) }, t('result.rematch.same')),
+          !online && h('button', { class: 'btn primary', type: 'button', onclick: () => rematch(false) }, t('result.rematch')),
+          !online && h('button', { class: 'btn', type: 'button', onclick: () => rematch(true) }, t('result.rematch.same')),
+          online && h('a', { class: 'btn primary', href: '#/neu' }, t('start.new')),
           h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('result.view')),
           h('a', { class: 'btn', href: '#/' }, t('game.quit')),
         ),
@@ -500,8 +532,8 @@ function screenGame() {
   }
 
   svg.addEventListener('keydown', (ev) => {
-    if ((ev.key === 'p' || ev.key === 'P') && !r.state.zugzwang && !r.result && isHuman(r.state.turn)) {
-      confirmDialog(t('game.pass.confirm'), () => r.move(r.state.turn, { pass: true }));
+    if ((ev.key === 'p' || ev.key === 'P') && !st().zugzwang && !r.result && isHuman(st().turn)) {
+      confirmDialog(t('game.pass.confirm'), () => r.move(st().turn, { pass: true }));
       ev.preventDefault();
       return;
     }
@@ -521,10 +553,101 @@ function screenGame() {
     ),
   );
   board.setMarking(settings.marking);
-  board.setup(r.state, r.seats.map((_, i) => colorOf(i)), names().map(initialOf));
+  board.setup(st(), r.seats.map((_, i) => colorOf(i)), names().map(initialOf));
   render();
   r.pause(false);
   r.start();
+}
+
+// ---------- Online: Lobby und Beitritt ----------
+
+async function screenOnline(code) {
+  code = code.toUpperCase();
+  let r = room?.kind === 'remote' && room.code === code && !room.closed ? room : null;
+  if (!r) {
+    app.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, t('online.connecting'))));
+    try {
+      room?.kind === 'remote' && room.close();
+      r = await core.joinRoom(code);
+      room = r;
+    } catch (e) {
+      app.replaceChildren(h('div', { class: 'page stack' },
+        h('h1', {}, t('lobby.title')),
+        h('p', {}, t(`error.${e.code || 'network'}`)),
+        h('a', { class: 'btn', href: '#/' }, t('game.quit'))));
+      return;
+    }
+    if (location.hash.toUpperCase() !== `#/P/${code}`) return;
+  }
+  if (r.status !== 'lobby') return screenGame(r);
+  screenLobby(r);
+}
+
+function screenLobby(r) {
+  const link = `${location.origin}${location.pathname}#/p/${r.code}`;
+  const msg = h('p', { class: 'muted', role: 'alert' });
+  const body = h('div', { class: 'stack' });
+  const chip = (label, onclick) => h('button', { class: 'btn small', type: 'button', onclick }, label);
+  let joinName = (settings.names || [])[0] || '';
+
+  const render = () => {
+    if (r.status !== 'lobby') { offs.forEach((o) => o()); screenGame(r); return; }
+    const mineAny = r.mine.length > 0;
+    body.replaceChildren(...[
+      ...r.seats.map((s) => h('div', { class: 'seat' },
+        h('span', { class: 'swatch', style: `background:${colorOf(s.seat)}` }),
+        h('span', {}, s.kind === 'ai' ? s.name : s.name || t('lobby.free')),
+        r.mine.includes(s.seat) && h('b', {}, ' · ' + t('lobby.you')),
+        s.seat === r.info().host && h('span', { class: 'muted' }, ' · ' + t('lobby.host')),
+        s.kind === 'human' && s.status === 'active' && !r.mine.includes(s.seat) && h('span', { class: 'muted' }, s.online ? ' ●' : ' ○'),
+        r.isHost && s.kind === 'human' && s.seat !== r.info().host && s.status === 'active' && chip(t('lobby.kick'), () => r.kick(s.seat)),
+        !mineAny && s.kind === 'human' && s.status === 'open' && chip(t('lobby.join'), () => {
+          const name = cleanName(joinName);
+          if (!name) { msg.textContent = t('error.bad_name'); return; }
+          settings.names = [name, ...(settings.names || []).filter((x) => x !== name)].slice(0, MAX_LOCAL);
+          store.set('settings', settings);
+          r.join(s.seat, name);
+        }),
+      )),
+      !mineAny && h('input', { value: joinName, maxlength: 16, placeholder: t('lobby.yourname'), 'aria-label': t('lobby.yourname'), oninput: (ev) => { joinName = ev.target.value; } }),
+      r.isHost
+        ? h('div', { class: 'stack' },
+          h('p', { class: 'muted' }, t('lobby.start.hint')),
+          h('button', { class: 'btn primary', type: 'button', onclick: () => r.begin() }, t('lobby.start')))
+        : mineAny && h('p', { class: 'muted' }, t('lobby.wait')),
+    ].filter(Boolean));
+  };
+
+  const offs = [
+    r.on('state', render),
+    r.on('error', ({ code }) => { msg.textContent = t(`error.${code}`); }),
+    r.on('connection', ({ online }) => { msg.textContent = online ? '' : t('online.offline'); }),
+    r.on('deleted', () => { location.hash = '#/'; }),
+  ];
+  const leave = () => { offs.forEach((o) => o()); removeEventListener('hashchange', leave); };
+  addEventListener('hashchange', leave);
+
+  const copy = async (ev) => {
+    try {
+      if (navigator.share) await navigator.share({ title: t('app.title'), text: t('lobby.share.text'), url: link });
+      else { await navigator.clipboard.writeText(link); ev.target.textContent = t('lobby.copied'); }
+    } catch { /* abgebrochen */ }
+  };
+
+  app.replaceChildren(
+    h('div', { class: 'page' },
+      h('h1', {}, t('lobby.title')),
+      h('div', { class: 'card stack' },
+        h('p', {}, t('lobby.code') + ': ', h('b', { class: 'code' }, r.code)),
+        h('input', { value: link, readonly: true, 'aria-label': t('lobby.link'), onfocus: (ev) => ev.target.select() }),
+        h('button', { class: 'btn', type: 'button', onclick: copy }, navigator.share ? t('lobby.share') : t('lobby.copy')),
+        h('p', { class: 'muted' }, t('lobby.guest.hint')),
+      ),
+      h('div', { class: 'card' }, h('h2', {}, t('new.seats')), body),
+      msg,
+      h('div', { class: 'row spread' }, h('a', { class: 'btn', href: '#/' }, t('game.quit'))),
+    ),
+  );
 }
 
 // ---------- Regeln, Info ----------
@@ -574,6 +697,8 @@ function route() {
   if (path === '/neu') return screenNew();
   if (path === '/form') return screenEditor();
   if (path === '/spiel') return screenGame();
+  const online = path.match(/^\/p\/([2-9A-Za-z]{6})$/);
+  if (online) return screenOnline(online[1]);
   if (path === '/regeln') return screenRules();
   if (path === '/info') return screenInfo();
   return screenStart();

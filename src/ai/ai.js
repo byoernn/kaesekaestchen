@@ -75,6 +75,11 @@ export function leading(state, seat) {
 }
 
 /** Zug wählen: { e } oder { pass: true }. */
+// In Cloudflare Workers steht Date.now() während einer Rechnung still. Dort begrenzt die Zahl der Suchknoten
+// die Rechenzeit (gemessen: tiefe Suche rund 3000, Paritätssuche rund 40 Knoten pro ms, gerundet nach unten).
+const FROZEN_CLOCK = globalThis.navigator?.userAgent === 'Cloudflare-Workers';
+const nodeCap = (ms, perMs) => (FROZEN_CLOCK ? Math.floor(ms * perMs) : Infinity);
+
 export function choose(state, seat, level, { rng, budgetMs }) {
   const { closing, safe, giving, topo } = classify(state);
   const canPass = !state.zugzwang;
@@ -89,13 +94,13 @@ export function choose(state, seat, level, { rng, budgetMs }) {
   const budget = budgetMs ?? 300;
   if (level >= 4) {
     // Zwei Personen mit Zugzwang: tiefe exakte Suche, sonst exakt bei wenigen freien Strichen.
-    const d = deepMove(state, seat, { budgetMs: budget * 0.6, maxFree: 34, rng });
+    const d = deepMove(state, seat, { budgetMs: budget * 0.6, maxNodes: nodeCap(budget * 0.6, 3000), maxFree: 34, rng });
     if (d) return { e: d.e };
     const m = exactMove(state, seat, { rng });
     if (m) return m;
   }
   if (level >= 3) {
-    return chooseChains(state, seat, { rng, budgetMs: Math.max(20, budget - (Date.now() - t0)), classified: { closing, safe, giving, topo }, maxSafe: level >= 4 ? 40 : 14 });
+    return chooseChains(state, seat, { rng, budgetMs: Math.max(20, budget - (Date.now() - t0)), maxNodes: nodeCap(budget * 0.4, 40), classified: { closing, safe, giving, topo }, maxSafe: level >= 4 ? 40 : 14 });
   }
   // Stufe 2: Sammler
   if (closing.length) return { e: pick(closing, rng) };

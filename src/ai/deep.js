@@ -6,7 +6,7 @@ import { topology } from '../rules/topology.js';
 import { loonyValue } from './chains.js';
 
 /** Bester Zug { e } oder null (zu groß, keine zwei Personen, Zeit abgelaufen). */
-export function deepMove(state, seat, { budgetMs = 300, maxFree = 30, rng = Math.random } = {}) {
+export function deepMove(state, seat, { budgetMs = 300, maxNodes = Infinity, maxFree = 30, rng = Math.random } = {}) {
   if (!state.zugzwang || activeSeats(state).length !== 2) return null;
   const free = freeEdges(state);
   const F = free.length;
@@ -95,7 +95,7 @@ export function deepMove(state, seat, { budgetMs = 300, maxFree = 30, rng = Math
   // Wert für die Person am Zug (eigene minus gegnerische Kästchen ab hier).
   const search = (alpha, beta) => {
     const alpha0 = alpha;
-    if ((++nodes & 1023) === 0 && Date.now() > deadline) aborted = true;
+    if ((++nodes & 1023) === 0 && (Date.now() > deadline || nodes > maxNodes)) aborted = true;
     if (aborted) return 0;
     const key = hi * 67108864 + lo;
     const hit = table.get(key);
@@ -130,5 +130,5 @@ export function deepMove(state, seat, { budgetMs = 300, maxFree = 30, rng = Math
     if (aborted) return null;
     if (v > bv) { bv = v; bestMoves = [i]; } else if (v === bv) bestMoves.push(i);
   }
-  return { e: free[bestMoves[Math.floor(rng() * bestMoves.length)]], value: bv };
+  return { e: free[bestMoves[Math.floor(rng() * bestMoves.length)]], value: bv, nodes };
 }

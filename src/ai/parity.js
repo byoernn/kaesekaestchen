@@ -8,7 +8,7 @@ import { loonyValue } from './chains.js';
  * Bester sicherer Strich oder null, wenn die Zeit nicht reicht.
  * @returns {{ e: number, value: number } | null}
  */
-export function paritySearch(state, topo, { budgetMs = 300, maxSafe = 30, rng = Math.random } = {}) {
+export function paritySearch(state, topo, { budgetMs = 300, maxNodes = Infinity, maxSafe = 30, rng = Math.random } = {}) {
   const free = freeEdges(state);
   const F = free.length;
   if (F > 52) return null;
@@ -96,7 +96,7 @@ export function paritySearch(state, topo, { budgetMs = 300, maxSafe = 30, rng = 
   let nodes = 0;
   let aborted = false;
   const search = () => {
-    if ((++nodes & 255) === 0 && Date.now() > deadline) aborted = true;
+    if ((++nodes & 255) === 0 && (Date.now() > deadline || nodes > maxNodes)) aborted = true;
     if (aborted) return 0;
     const key = hi * 67108864 + lo;
     const hit = table.get(key);
@@ -132,5 +132,5 @@ export function paritySearch(state, topo, { budgetMs = 300, maxSafe = 30, rng = 
     if (aborted) return null;
     if (r > bv) { bv = r; best = [i]; } else if (r === bv) best.push(i);
   }
-  return { e: free[best[Math.floor(rng() * best.length)]], value: bv };
+  return { e: free[best[Math.floor(rng() * best.length)]], value: bv, nodes };
 }

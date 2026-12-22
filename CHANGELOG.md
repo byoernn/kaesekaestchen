@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.4.0 – 22.12.2026
+
+- M4: Online-Partien ohne Anmeldung (Kern v0.2.0). Sitzart „Einladen“; mit ihr legt „Online-Partie anlegen“ eine Partie auf dem Server an.
+- Lobby mit Code und Einladungslink (Teilen oder Kopieren), Beitritt als Gast mit Namen, Gastgeber entfernt Plätze und startet. Freie Plätze übernimmt die KI Sammler.
+- Online-Partie im selben Spielfeld; Anzeige bei Verbindungsabbruch, Gastgeber markiert abwesende Personen als aufgegeben. Startseite listet die letzten Online-Partien.
+- Worker (`src/worker.js`), `wrangler.toml` und `tools/assemble.mjs` für Cloudflare. Kein Deploy.
+- Entwicklungs-Server startet den Worker in Miniflare: Online-Partien lokal ohne Cloudflare-Konto.
+- KI begrenzt in Cloudflare Workers die Suche über die Knotenzahl, weil dort `Date.now()` während einer Rechnung stillsteht.
+- Tests: Online-E2E mit zwei Browsern (`npm run e2e`).
+
 ## 0.3.0 – 22.12.2026
 
 - M3: KI-Stufen 3 (Kettenkenner) und 4 (Rechenmeister).

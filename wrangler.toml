@@ -1,0 +1,26 @@
+# Cloudflare-Konfiguration (Free-Plan). Deploy nur nach Freigabe des Inhabers (docs/architektur.md, Kapitel 7).
+name = "kaesekaestchen"
+main = "src/worker.js"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+[build]
+command = "node tools/assemble.mjs"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "GameRoom"
+
+[[durable_objects.bindings]]
+name = "GATE"
+class_name = "Gate"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom", "Gate"]
