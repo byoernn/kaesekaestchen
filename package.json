@@ -1,6 +1,6 @@
 {
   "name": "kaesekaestchen",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Käsekästchen: Web-Spiel in Karopapier-Optik für TrueGames",
@@ -8,12 +8,13 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "start": "node tools/serve.mjs",
-    "e2e": "node test/e2e/smoke.mjs"
+    "e2e": "node test/e2e/smoke.mjs",
+    "release:check": "node tools/check-version.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "truegames-core": "github:byoernn/truegames-core#99b34b9e24fe3c37a4010aac2e1e8eef49c4764d"
+    "truegames-core": "github:byoernn/truegames-core#v0.1.0"
   }
 }

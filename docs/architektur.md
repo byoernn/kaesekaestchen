@@ -19,7 +19,7 @@ Käsekästchen ist ein offline spielbares Web-Spiel in Karopapier-Optik für bel
 ## 2. Randbedingungen
 
 - Alle Randbedingungen von `truegames-core` gelten, siehe dort Kapitel 2.
-- Das Spiel bindet eine feste Kernversion ein. Ziel ist ein Git-Tag (`#v0.1.0`). Bis der Inhaber Tags anlegt, steht dort der Commit-Hash (siehe K8).
+- Das Spiel bindet eine feste Kernversion über den Git-Tag ein (`#v0.1.0`). Versionen und Tags folgen dem Schema in `truegames-core/docs/versionen.md`.
 - Der Katalog-Eintrag in `truegames-catalog` braucht einen eigenen Host: `kaesekaestchen.byoernn.workers.dev`.
 
 ## 3. Kontextabgrenzung
@@ -83,7 +83,7 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 | K4 | 22.12.2026 | SVG statt Canvas | 840 Striche bei 400 Kästchen sind unkritisch; einfacher barrierefrei |
 | K6 | 22.12.2026 | Kein Build-Schritt: ES-Module direkt im Browser, Entwicklungs-Server `tools/serve.mjs` | Keine Abhängigkeiten, Regelmodul läuft unverändert in Browser, Worker und Node |
 | K7 | 22.12.2026 | Schrift Patrick Hand (OFL 1.1), lokal als WOFF2 | Handschrift-Optik ohne Fremd-Host |
-| K8 | 22.12.2026 | Kern per Commit-Hash statt Tag | Aus der Cloud-Session lassen sich keine Tags pushen. Der Hash ist genauso fest. |
+| K8 | 22.12.2026 | Version in `version.txt`; die Action `release.yml` legt Tag und Release an | Einheitliches Schema aller TrueGames-Repos; Tags entstehen nie von Hand |
 | K9 | 22.12.2026 | Kern ohne Build über `/vendor/truegames-core/` | Der Browser lädt die ES-Module des Kerns direkt; der KI-Worker des Kerns lädt das Plugin über `pluginUrl` |
 | K5 | 22.12.2026 | Rätsel „Gewinne von hier aus“ als erstes Feature nach Version 1 | Wunsch des Inhabers |
 
