@@ -127,7 +127,7 @@ Die KI ist in jeder Partie verfügbar, lokal und online, als beliebig viele Sitz
 | 1 | Kritzler | Setzt keine dritte Seite, solange es sichere Striche gibt; schließt Kästchen nur zu 50 % | ohne sichere Striche zu 50 % |
 | 2 | Sammler | Wie 1, nimmt aber jedes schließbare Kästchen; muss sie öffnen, gibt sie die kürzeste Kette ab | immer, wenn kein sicherer Strich übrig ist |
 | 3 | Kettenkenner | Erkennt Ketten und Ringe, spielt das Doppelkreuz, wenn es sich lohnt, kämpft per Paritätsregel um die Kontrolle | liegt sie vorn, setzt sie aus; liegt sie hinten, öffnet sie die günstigste Kette |
-| 4 | Rechenmeister | Wie 3; bei höchstens 14 freien Strichen oder nur noch Ketten und Ringen exakte Suche (Alpha-Beta, Transpositionstabelle) | normaler Zug in der Suche |
+| 4 | Rechenmeister | Wie 3; exakte Suche (Alpha-Beta, Transpositionstabelle): zu zweit mit Zugzwang bis 34 freie Striche, sonst bis 14 (zu zweit) bzw. 10 (mehr Personen) | normaler Zug in der Suche |
 
 - **Mit Zugzwang** gibt es kein Aussetzen. Dann gilt das klassische Ketten-Endspiel: Irgendwer muss eine Kette öffnen, und Stufe 3 und 4 kämpfen per Doppelkreuz und Paritätsregel um die Kontrolle.
 - **Mehr als zwei Personen:** Stufe 3 und 4 bewerten eigenen Gewinn minus besten Gewinn der nächsten Person; Stufe 4 rechnet dann bei höchstens 10 freien Strichen exakt.
@@ -270,7 +270,7 @@ test/         Regeln, Formen, KI, Plugin, E2E
 1. **M0** Design abgenommen, offene Fragen beantwortet. Erledigt am 22.12.2026.
 2. **M1** Regeln und Feld: Regelmodul mit Formen, Zugzwang, Aussetzen und Rückgängig, Formgenerator, Vorlagen, Spielfeld, Optik, Touch, Texte auf Deutsch und Englisch. Erledigt am 22.12.2026; nur Sitze „Hier“, Spielstand ohne Kern direkt im `localStorage`.
 3. **M2** truegames-core v0.1 mit `LocalRoom`: Kern-Ablauf im Browser, Client-Schnittstelle, Testkit; Käsekästchen läuft lokal mit Hier- und KI-Sitzen. Erledigt am 22.12.2026; KI zunächst mit Stufe 1 (Kritzler) und 2 (Sammler).
-4. **M3** KI: vier Stufen im Web Worker, Stärketests bestanden.
+4. **M3** KI: vier Stufen im Web Worker, Stärketests bestanden. Erledigt am 22.12.2026 (Version 0.3.0): Stufe 2 gegen 1: 95 %, 3 gegen 2: 80,5 %, 4 gegen 3: 83 %, je 200 Partien.
 5. **M3a** `truegames-id`: Passkey, Google, Microsoft, Discord, GitHub, Geräte-Code, Kontoseite. Anbieter-Zugänge legt der Inhaber an.
 6. **M4** Online: Worker, GameRoom, Gate, `RemoteRoom`, Lobby, KI im Durable Object. Test-Deploy auf workers.dev nur nach Freigabe.
 7. **M5** Feinschliff: Formeditor, Meine Partien, Revanche, Anmeldung, Auslagern und Wiederherstellen, Aufräumen, Datenschutzhinweis, Härtung.

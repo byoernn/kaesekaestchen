@@ -10,6 +10,8 @@ Stand: 22.12.2026
 
 ## Offene Punkte
 
+- [ ] Erfolge für die TrueGames-App (`truegames.progress`: `ki_1` bis `ki_4`, `doppelkreuz` usw.) schreibt das Spiel noch nicht.
+
 - [ ] Feld auf kleinen Handys: Mini-Karte bei Punktabstand unter 36 px fehlt noch (Zoom und „Zug bestätigen“ unter 28 px sind da).
 - [ ] Regeln mit Animationen: M1 zeigt die Regeln nur als Text.
 - [ ] Tafel-Modus: Kratzgeräusch (Option, Standard aus) fehlt noch.

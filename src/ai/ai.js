@@ -1,9 +1,12 @@
 // KI für Käsekästchen. Arbeitet auf dem Graphen aus Strichen und Kästchen,
-// damit sie mit jeder Feldform zurechtkommt. M2: Stufe 1 und 2; Stufe 3 und 4 folgen mit M3.
+// damit sie mit jeder Feldform zurechtkommt. Stufen: 1 Kritzler, 2 Sammler, 3 Kettenkenner, 4 Rechenmeister.
 import { topology } from '../rules/topology.js';
-import { FREE, shapeOf, freeEdges } from '../rules/rules.js';
+import { FREE, shapeOf, freeEdges, activeSeats, scores } from '../rules/rules.js';
+import { chooseChains } from './chains.js';
+import { exactMove } from './exact.js';
+import { deepMove } from './deep.js';
 
-export const LEVELS = 2;
+export const LEVELS = 4;
 export const LEVEL_NAMES = ['kritzler', 'sammler', 'kettenkenner', 'rechenmeister'];
 
 function sides(state, topo, b) {
@@ -53,10 +56,26 @@ export function chainAfter(state, topo, e) {
   return boxes;
 }
 
-const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+export const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+
+/** Kleinstes Opfer: der verschenkte Strich, nach dem die nächste Person am wenigsten schließen kann. */
+export function cheapestGift(state, topo, giving, rng) {
+  let best = [], cost = Infinity;
+  for (const e of giving) {
+    const c = chainAfter(state, topo, e);
+    if (c < cost) { cost = c; best = [e]; } else if (c === cost) best.push(e);
+  }
+  return { e: pick(best, rng), cost };
+}
+
+/** Führt die Person am Zug (oder liegt gleichauf)? */
+export function leading(state, seat) {
+  const sc = scores(state);
+  return activeSeats(state).every((s) => s === seat || sc[seat] >= sc[s]);
+}
 
 /** Zug wählen: { e } oder { pass: true }. */
-export function choose(state, seat, level, { rng }) {
+export function choose(state, seat, level, { rng, budgetMs }) {
   const { closing, safe, giving, topo } = classify(state);
   const canPass = !state.zugzwang;
   if (level <= 1) {
@@ -66,6 +85,18 @@ export function choose(state, seat, level, { rng }) {
     if (closing.length) return { e: pick(closing, rng) };
     return { e: pick(giving, rng) };
   }
+  const t0 = Date.now();
+  const budget = budgetMs ?? 300;
+  if (level >= 4) {
+    // Zwei Personen mit Zugzwang: tiefe exakte Suche, sonst exakt bei wenigen freien Strichen.
+    const d = deepMove(state, seat, { budgetMs: budget * 0.6, maxFree: 34, rng });
+    if (d) return { e: d.e };
+    const m = exactMove(state, seat, { rng });
+    if (m) return m;
+  }
+  if (level >= 3) {
+    return chooseChains(state, seat, { rng, budgetMs: Math.max(20, budget - (Date.now() - t0)), classified: { closing, safe, giving, topo }, maxSafe: level >= 4 ? 40 : 14 });
+  }
   // Stufe 2: Sammler
   if (closing.length) return { e: pick(closing, rng) };
   if (safe.length) {
@@ -73,10 +104,5 @@ export function choose(state, seat, level, { rng }) {
     return { e: pick(safe, rng) };
   }
   if (canPass) return { pass: true };
-  let best = [], cost = Infinity;
-  for (const e of giving) {
-    const c = chainAfter(state, topo, e);
-    if (c < cost) { cost = c; best = [e]; } else if (c === cost) best.push(e);
-  }
-  return { e: pick(best, rng) };
+  return { e: cheapestGift(state, topo, giving, rng).e };
 }

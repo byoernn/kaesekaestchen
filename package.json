@@ -1,6 +1,6 @@
 {
   "name": "kaesekaestchen",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Käsekästchen: Web-Spiel in Karopapier-Optik für TrueGames",
@@ -9,7 +9,8 @@
     "test": "node --test test/*.test.js",
     "start": "node tools/serve.mjs",
     "e2e": "node test/e2e/smoke.mjs",
-    "release:check": "node tools/check-version.mjs"
+    "release:check": "node tools/check-version.mjs",
+    "strength": "node tools/strength.mjs"
   },
   "engines": {
     "node": ">=20"
