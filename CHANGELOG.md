@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.5.2 – 22.12.2026
+
+- Vorgezeichneter Rand als durchgehende Linie: gerade Stücke zusammengefasst, Ecken ohne Bruch. Die gestrichelte Umrisslinie entfällt, wenn der Rand vorgezeichnet ist.
+
 ## 0.5.1 – 22.12.2026
 
 - Neue Option „Rand vorgezeichnet“ (Standard an): Striche am Umriss und an Löchern sind ab Start gezogen. Ein Eckkästchen braucht nur noch zwei Striche.

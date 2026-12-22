@@ -27,6 +27,76 @@ function strokePath(e, i) {
   return `M${x1.toFixed(3)} ${y1.toFixed(3)} Q${mx.toFixed(3)} ${my.toFixed(3)} ${x2.toFixed(3)} ${y2.toFixed(3)}`;
 }
 
+/**
+ * Vorgezeichneter Rand als durchgehende Linien: gerade Stücke zusammenfassen, Stücke an gemeinsamen Punkten verketten.
+ * Ecken bleiben ohne Zittern, damit die Linie dort nicht bricht.
+ */
+export function borderPaths(topo, isBorder) {
+  const key = (x, y) => `${x},${y}`;
+  // 1. Gerade Läufe: waagrecht pro Zeile, senkrecht pro Spalte
+  const runs = [];
+  const hor = new Map(), ver = new Map();
+  topo.edges.forEach((e, i) => {
+    if (!isBorder(i)) return;
+    if (e.y1 === e.y2) (hor.get(e.y1) ?? hor.set(e.y1, []).get(e.y1)).push(e.x1);
+    else (ver.get(e.x1) ?? ver.set(e.x1, []).get(e.x1)).push(e.y1);
+  });
+  for (const [y, xs] of hor) {
+    xs.sort((a, b) => a - b);
+    let start = xs[0], prev = xs[0];
+    for (const x of [...xs.slice(1), Infinity]) {
+      if (x !== prev + 1) { runs.push([[start, y], [prev + 1, y]]); start = x; }
+      prev = x;
+    }
+  }
+  for (const [x, ys] of ver) {
+    ys.sort((a, b) => a - b);
+    let start = ys[0], prev = ys[0];
+    for (const y of [...ys.slice(1), Infinity]) {
+      if (y !== prev + 1) { runs.push([[x, start], [x, prev + 1]]); start = y; }
+      prev = y;
+    }
+  }
+  // 2. Läufe zu Ketten verbinden
+  const at = new Map();
+  runs.forEach((r, i) => { for (const p of r) (at.get(key(...p)) ?? at.set(key(...p), []).get(key(...p))).push(i); });
+  const used = new Set();
+  const paths = [];
+  runs.forEach((r0, i0) => {
+    if (used.has(i0)) return;
+    used.add(i0);
+    const pts = [r0[0], r0[1]];
+    const grow = (front) => {
+      for (;;) {
+        const end = front ? pts[0] : pts[pts.length - 1];
+        const next = (at.get(key(...end)) || []).find((j) => !used.has(j));
+        if (next === undefined) return;
+        used.add(next);
+        const r = runs[next];
+        const other = r[0][0] === end[0] && r[0][1] === end[1] ? r[1] : r[0];
+        if (front) pts.unshift(other); else pts.push(other);
+      }
+    };
+    grow(false);
+    grow(true);
+    const closed = pts.length > 2 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1];
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, ay] = pts[k - 1], [bx, by] = pts[k];
+      const len = Math.hypot(bx - ax, by - ay);
+      const seed = (ax * 31 + ay * 17 + bx * 7 + by * 3) | 0;
+      // leichte Wölbung quer zur Linie, mit der Länge wachsend, höchstens 0,08
+      const bend = Math.max(-0.08, Math.min(0.08, jitter(seed, 9) * 0.03 * Math.sqrt(len)));
+      const nx = (ay - by) / len, ny = (bx - ax) / len;
+      const mx = (ax + bx) / 2 + nx * bend, my = (ay + by) / 2 + ny * bend;
+      d += ` Q${mx.toFixed(3)} ${my.toFixed(3)} ${bx} ${by}`;
+    }
+    if (closed) d += ' Z';
+    paths.push(d);
+  });
+  return paths;
+}
+
 function distToSegment(px, py, e) {
   const dx = e.x2 - e.x1, dy = e.y2 - e.y1;
   const t = Math.max(0, Math.min(1, ((px - e.x1) * dx + (py - e.y1) * dy) / (dx * dx + dy * dy)));
@@ -128,9 +198,13 @@ export function createBoard(svg, opt) {
         el('rect', { x: b.x + 0.1, y: b.y + 0.1, width: 0.8, height: 0.8, fill: `url(#kk-hatch-${owner})`, class: 'hatch' }, boxLayer);
       }
     });
+    svg.classList.toggle('has-border', state.edges.includes(BORDER));
+    if (state.edges.includes(BORDER)) {
+      for (const d of borderPaths(topo, (i) => state.edges[i] === BORDER)) el('path', { d, class: 'stroke border' }, edgeLayer);
+    }
     state.edges.forEach((owner, i) => {
       if (owner === FREE) return;
-      if (owner === BORDER) { el('path', { d: strokePath(topo.edges[i], i), class: 'stroke border' }, edgeLayer); return; }
+      if (owner === BORDER) return; // als durchgehende Linie gezeichnet, siehe unten
       const p = el('path', { d: strokePath(topo.edges[i], i), class: 'stroke', stroke: colors[owner] }, edgeLayer);
       if (i === lastDrawn) { p.classList.add('fresh'); lastDrawn = -1; }
     });

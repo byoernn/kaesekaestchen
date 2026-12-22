@@ -1,5 +1,5 @@
 // Service Worker: Offline-Betrieb. Cache-first für eigene Dateien, Version im Namen.
-const CACHE = 'kk-v0.5.1';
+const CACHE = 'kk-v0.5.2';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg',
   'fonts/patrick-hand-latin.woff2', 'fonts/patrick-hand-latin-ext.woff2',

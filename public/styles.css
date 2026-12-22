@@ -142,7 +142,8 @@ svg.board .margin { stroke: var(--margin); stroke-width: 0.04; }
 svg.board .pencil { fill: none; stroke: var(--pencil); stroke-width: 0.035; stroke-dasharray: 0.12 0.06; }
 svg.board .dot { fill: var(--dot); }
 svg.board .stroke { fill: none; stroke-width: 0.11; stroke-linecap: round; }
-svg.board .stroke.border { stroke: var(--ink); opacity: 0.85; }
+svg.board.has-border .pencil { display: none; }
+svg.board .stroke.border { stroke: var(--ink); opacity: 0.85; stroke-linejoin: round; }
 svg.board .stroke.fresh { stroke-dasharray: 1.2; stroke-dashoffset: 1.2; animation: draw 0.22s ease-out forwards; }
 svg.board .stroke.ghost { opacity: 0.55; stroke-width: 0.16; }
 svg.board .stroke.cursor { opacity: 0.8; stroke-dasharray: 0.12 0.1; stroke-width: 0.13; }
