@@ -17,6 +17,6 @@ Stand: 22.12.2026
 - [x] Test-Deploy auf `https://kaesekaestchen.byoernn.workers.dev` über Workers Builds (22.12.2026). Jeder Push auf `main` deployt. Geprüft: Online-E2E mit zwei Browsern (`BASE=… npm run e2e`), KI-Stufe 4 im Durable Object (Antwort höchstens 1 s einschließlich 600 ms Bedenkzeit).
 - [ ] „Meine Partien“ über mehrere Geräte, Anmeldung, Auslagern und Wiederherstellen folgen nach M3a.
 - [ ] Secret `TG_SALT` im Cloudflare-Dashboard setzen (Worker `kaesekaestchen` → Settings → Variables and Secrets, Typ Secret, Zufallswert ab 32 Zeichen). Ohne Secret ist der Adress-Hash umkehrbar.
-- [ ] Katalog-Eintrag: `truegamesProgress: true` setzen, sobald der Branch `claude/progress-format` in `truegames-catalog` gemergt ist.
+- [ ] Katalog-Eintrag in `truegames-catalog` (Format `truegames.progress` liegt dort seit Commit a8fbcef auf `main`): `web.url` https://kaesekaestchen.byoernn.workers.dev/, `truegamesProgress: true`. Den Eintrag pflegt die Katalog-Session.
 - Gespeicherte Partien aus M1 (altes Format) werden beim ersten Start verworfen.
 - Die Punkte zu Kern und Anmeldung stehen in `truegames-core/docs/README.md`.

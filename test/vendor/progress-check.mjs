@@ -1,4 +1,4 @@
-// Kopie aus byoernn/truegames-catalog, tools/lib/progress.mjs (Commit d505837). Nicht hier ändern.
+// Kopie aus byoernn/truegames-catalog, tools/lib/progress.mjs (Commit d505837, auf main seit a8fbcef). Nicht hier ändern.
 // Checks a truegames.progress file (format v1) like the Android app does.
 // Reference: truegames-android, core/model/.../Progress.kt (ProgressFile.parse).
 // The app ignores the whole file on any error. This checker is a little stricter
