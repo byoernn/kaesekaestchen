@@ -13,4 +13,5 @@ if (existsSync('package.json')) {
 const log = readFileSync('CHANGELOG.md', 'utf8');
 if (!new RegExp(`^## ${v.replace(/\./g, '\\.')}( |$)`, 'm').test(log)) fail(`CHANGELOG.md hat keinen Abschnitt "## ${v}"`);
 if (existsSync('public/sw.js') && !readFileSync('public/sw.js', 'utf8').includes(`v${v}'`)) fail(`public/sw.js: Cache-Name enthält nicht v${v}`);
+if (existsSync('src/version.js') && !readFileSync('src/version.js', 'utf8').includes(`'${v}'`)) fail(`src/version.js enthält nicht '${v}'`);
 console.log(`check-version: ${v} ok`);

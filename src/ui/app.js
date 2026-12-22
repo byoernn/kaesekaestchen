@@ -2,7 +2,8 @@
 // Sitze „Hier“ und „KI“ laufen lokal (LocalRoom). Ein Sitz „Einladen“ macht eine Online-Partie (RemoteRoom).
 import { t, setCatalog, pickLang, currentLang, LANGS } from '../i18n/i18n.js';
 import { scores } from '../rules/rules.js';
-import { createCore, createAuth } from '../../vendor/truegames-core/client/index.js';
+import { createCore, createAuth, createDiag } from '../../vendor/truegames-core/client/index.js';
+import { VERSION } from '../version.js';
 import plugin from '../plugin/index.js';
 import { LEVEL_NAMES } from '../ai/ai.js';
 import { validateShape, shapeCells, shapeFromCells } from '../rules/shape.js';
@@ -63,6 +64,8 @@ function forgetOnline(code) {
 }
 
 const auth = createAuth();
+// Diagnose (truegames-core/docs/diagnose.md): standardmäßig aus, nur die Person schaltet sie ein.
+const diag = createDiag({ service: 'kaesekaestchen', version: VERSION });
 let authCfg = { enabled: false };
 const core = createCore({ plugin, pluginUrl: new URL('../plugin/index.js', import.meta.url), auth });
 
@@ -969,6 +972,8 @@ function screenInfo() {
           chip(t('info.marking.hatch'), settings.marking === 'hatch', () => { settings.marking = 'hatch'; store.set('settings', settings); route(); }),
           chip(t('info.marking.letter'), settings.marking === 'letter', () => { settings.marking = 'letter'; store.set('settings', settings); route(); })),
         h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: settings.vibrate, onchange: (e) => { settings.vibrate = e.target.checked; store.set('settings', settings); } }), t('info.vibrate')),
+        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', id: 'diag-toggle', checked: diag.active, onchange: (e) => { if (e.target.checked) diag.start(); else diag.stop(); } }), t('diag.toggle')),
+        h('p', { class: 'muted small' }, t('diag.hint')),
       ),
       h('div', { class: 'card' },
         h('h2', {}, t('info.privacy.title')),
@@ -976,6 +981,7 @@ function screenInfo() {
         h('p', {}, t('info.privacy.online')),
         h('p', {}, t('info.privacy.storage')),
         authCfg.enabled && h('p', {}, t('info.privacy.account')),
+        h('p', {}, t('info.privacy.diag')),
         h('p', {}, t('info.age')),
         h('p', { class: 'muted' }, t('info.licenses')),
         h('button', {
@@ -1006,6 +1012,30 @@ function maybeReload() {
   return true;
 }
 
+// ---------- Diagnose ----------
+
+// Band oben, solange die Diagnose läuft: Lauf-ID, „Datei speichern“, „Beenden“.
+function renderDiagBand() {
+  let band = document.getElementById('diag-band');
+  if (!diag.active) { band?.remove(); document.body.classList.remove('diag-on'); return; }
+  if (!band) { band = h('div', { id: 'diag-band', class: 'diag-band', role: 'status' }); document.body.prepend(band); }
+  document.body.classList.add('diag-on');
+  band.replaceChildren(
+    h('span', {}, t('diag.band', { run: diag.run })),
+    h('button', { class: 'chip small', type: 'button', onclick: () => { const r = diag.exportFile(); if (r === 'app') announce(t('diag.toApp')); } }, t('diag.save')),
+    h('button', { class: 'chip small', type: 'button', onclick: () => { diag.stop(); } }, t('diag.stop')),
+  );
+}
+
+// ?diag=1 in der Adresse: einmal nachfragen
+function diagFromUrl() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('diag') !== '1' || diag.active) return;
+  if (confirm(t('diag.ask'))) diag.start();
+  q.delete('diag');
+  history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
+}
+
 function route() {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [path, query = ''] = raw.split('?');
@@ -1032,6 +1062,9 @@ async function main() {
     const before = auth.user().name;
     auth.refresh({ force: true }).then((u) => { if ((u?.name ?? null) !== before && location.hash.replace(/^#/, '').split('?')[0] in { '': 1, '/': 1 }) route(); }).catch(() => {});
   }
+  diag.on(() => { renderDiagBand(); if ((location.hash.replace(/^#/, '') || '/').split('?')[0] === '/info') route(); });
+  renderDiagBand();
+  diagFromUrl();
   addEventListener('hashchange', route);
   dark.addEventListener('change', () => { if (location.hash === '#/spiel') route(); });
   route();

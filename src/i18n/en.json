@@ -211,5 +211,13 @@
   "auth.lobby": "Guest game: your seat works only in this browser. With an account it works on all your devices.",
   "info.privacy.account": "Sign-in (optional): the TrueGames sign-in service stores a random account ID, hashes of your sign-ins and the public keys of your passkeys, plus your username if you set one. Dots and Boxes receives a pseudonym and the username; it uses the name only as a suggestion in this browser. The pseudonym is stored with your seats and in “My games”. The session token stays in this browser for 30 days. “Sign out” deletes it, “Manage account” deletes the account.",
   "auth.inAs": "You are signed in as {name}.",
-  "auth.noName": "Tip: set a username on the account page and your name is filled in for every game."
+  "auth.noName": "Tip: set a username on the account page and your name is filled in for every game.",
+  "diag.toggle": "Diagnostics (for troubleshooting)",
+  "diag.hint": "Collects technical entries such as error messages and load times and sends them to the TrueGames diagnostics service. Turns itself off after 24 hours.",
+  "diag.band": "Diagnostics on · {run}",
+  "diag.save": "Save file",
+  "diag.stop": "Stop",
+  "diag.toApp": "Handed over to the TrueGames app.",
+  "diag.ask": "Turn on diagnostics? The game then collects technical entries for troubleshooting and sends them to TrueGames. No names, no input.",
+  "info.privacy.diag": "Diagnostics (optional, off by default): When you turn them on, the game stores technical entries in this browser, for example error messages and load times. While they run, it sends these entries to the TrueGames diagnostics service at Cloudflare. Only a random run ID, the version, the browser type and the technical entries are stored. No IP address, no names, no game codes, no input. Cloudflare deletes the entries after 7 days at most. “Stop” turns diagnostics off and deletes the entries in this browser."
 }

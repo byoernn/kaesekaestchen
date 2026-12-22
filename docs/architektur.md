@@ -28,6 +28,7 @@ Käsekästchen ist ein offline spielbares Web-Spiel in Karopapier-Optik für bel
 | --- | --- |
 | `truegames-core` | Plugin-API 1, Client-Bibliothek, Server-Bausteine |
 | `truegames-id` | Anmeldung über den Kern |
+| `truegames-diag` | Diagnose-Einträge über `/api/v1/diag` und Service Binding `DIAG` (truegames-core/docs/diagnose.md) |
 | TrueGames-App | Zeigt das Spiel in der WebView, liest `truegames.progress` |
 | `truegames-catalog` | Katalog-Eintrag |
 
@@ -63,7 +64,7 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 
 ## 7. Verteilungssicht
 
-- Worker `kaesekaestchen` unter `kaesekaestchen.byoernn.workers.dev`, mit `GameRoom`, `Gate` und Service Binding zu `truegames-id`.
+- Worker `kaesekaestchen` unter `kaesekaestchen.byoernn.workers.dev`, mit `GameRoom`, `Gate` und Service Bindings zu `truegames-id` und `truegames-diag`.
 - `wrangler.toml` und `src/worker.js` wie in `truegames-core`, Kapitel 7.
 - Deploy über Cloudflare Workers Builds. Achtung: nur auf ausdrückliche Anweisung des Inhabers.
 
@@ -72,6 +73,7 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 - Sprachen, Datenschutz, Ab 13 und Missbrauchsschutz: wie in `truegames-core`, Kapitel 8.
 - Barrierefreiheit und Touch: [spiel.md](spiel.md), Kapitel 3.
 - Fortschritt für die TrueGames-App: [spiel.md](spiel.md), Kapitel 6.
+- Diagnose: `createDiag()` aus dem Kern, Schalter auf der Info-Seite oder `?diag=1`, Band mit Lauf-ID, Ende nach 24 Stunden. Regeln und Datenschutz: truegames-core/docs/diagnose.md.
 
 ## 9. Architekturentscheidungen
 
@@ -94,6 +96,7 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 | K14 | 22.12.2026 | KI in Workers: Knoten-Obergrenze statt Zeitbudget (tiefe Suche 3000, Paritätssuche 40 Knoten pro ms Budget) | `Date.now()` steht in Workers während einer Rechnung still. Ohne Grenze könnte ein KI-Zug das CPU-Limit sprengen. |
 | K10 | 22.12.2026 | KI-Stufe 4: exakte Suche mit Beschneidung (nur Schließen oder Doppelkreuz, wenn schließbar) und exaktem Ketten-Blatt | Prüfung gegen die volle exakte Suche: in allen Testständen gleicher Wert; bis 34 freie Striche unter 300 ms |
 | K11 | 22.12.2026 | Stärketest als Werkzeug (`npm run strength`), in `npm test` nur die Kurzfassung | 600 Partien dauern rund 5 Minuten |
+| K19 | 22.12.2026 | Diagnose nur über den Kern (`createDiag`), ohne eigene Erfassung im Spiel | Gleiche Schwärzung und gleiches Format wie alle TrueGames-Spiele |
 | K5 | 22.12.2026 | Rätsel „Gewinne von hier aus“ als erstes Feature nach Version 1 | Wunsch des Inhabers |
 
 ## 10. Qualitätsanforderungen

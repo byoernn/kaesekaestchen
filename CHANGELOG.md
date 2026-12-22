@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.8.0 – 22.12.2026
+
+- Diagnose (truegames-core 0.6.0, docs/diagnose.md): Schalter „Diagnose“ auf der Info-Seite und `?diag=1` in der Adresse. Solange sie läuft, zeigt ein Band oben die Lauf-ID mit „Datei speichern“ und „Beenden“. Einträge gehen über `/api/v1/diag` an `truegames-diag`; in der TrueGames-App zusätzlich an die App. Datenschutztext ergänzt.
+- Kern v0.6.0. Service Binding `DIAG` in `wrangler.toml`.
+
 ## 0.7.2 – 22.12.2026
 
 - Kern v0.5.2: In der TrueGames-App springt die Anmeldung jetzt per App-Link zurück in die App. Vorher öffnete sich das Spiel danach im Browser-Tab, und die Anmeldung galt nur dort.

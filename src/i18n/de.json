@@ -211,5 +211,13 @@
   "auth.lobby": "Gast-Partie: Dein Platz gilt nur in diesem Browser. Mit Anmeldung gilt er auf allen deinen Geräten.",
   "info.privacy.account": "Anmeldung (freiwillig): Der Anmeldedienst TrueGames speichert eine zufällige Konto-ID, Hashes deiner Anmeldungen und die öffentlichen Schlüssel deiner Passkeys, dazu optional deinen Benutzernamen. Käsekästchen erhält ein Pseudonym und den Benutzernamen; den Namen nutzt es nur als Vorschlag in diesem Browser. Das Pseudonym speichert es bei deinen Plätzen und in „Meine Partien“. Das Sitzungs-Token liegt 30 Tage in diesem Browser. „Abmelden“ löscht es, „Konto verwalten“ löscht das Konto.",
   "auth.inAs": "Du bist angemeldet als {name}.",
-  "auth.noName": "Tipp: Mit einem Benutzernamen auf der Kontoseite ist dein Name in jeder Partie schon ausgefüllt."
+  "auth.noName": "Tipp: Mit einem Benutzernamen auf der Kontoseite ist dein Name in jeder Partie schon ausgefüllt.",
+  "diag.toggle": "Diagnose (zur Fehlersuche)",
+  "diag.hint": "Sammelt technische Einträge wie Fehlermeldungen und Ladezeiten und sendet sie an den Diagnosedienst von TrueGames. Schaltet sich nach 24 Stunden selbst aus.",
+  "diag.band": "Diagnose aktiv · {run}",
+  "diag.save": "Datei speichern",
+  "diag.stop": "Beenden",
+  "diag.toApp": "An die TrueGames-App übergeben.",
+  "diag.ask": "Diagnose einschalten? Das Spiel sammelt dann technische Einträge zur Fehlersuche und sendet sie an TrueGames. Keine Namen, keine Eingaben.",
+  "info.privacy.diag": "Diagnose (freiwillig, standardmäßig aus): Wenn du sie einschaltest, speichert das Spiel technische Einträge in diesem Browser, zum Beispiel Fehlermeldungen und Ladezeiten. Solange sie läuft, sendet es diese Einträge an den Diagnosedienst von TrueGames bei Cloudflare. Gespeichert sind nur eine zufällige Lauf-ID, die Version, der Browsertyp und die technischen Einträge. Keine IP-Adresse, keine Namen, keine Partie-Codes, keine Eingaben. Cloudflare löscht die Einträge nach höchstens 7 Tagen. „Beenden“ schaltet die Diagnose aus und löscht die Einträge in diesem Browser."
 }
