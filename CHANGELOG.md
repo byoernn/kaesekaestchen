@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.7.1 – 22.12.2026
+
+- Selbst-Neuladen nach einem Update: Übernimmt ein neuer Service Worker, lädt das Spiel einmal neu. Auf Startseite, „Meine Partien“, Regeln und Info sofort, sonst beim nächsten Wechsel auf eine dieser Seiten. Nie mitten in einer Partie, im Formeditor oder bei der Anmeldung. Beim Zurückkehren zur Seite prüft das Spiel auf Updates.
+
 ## 0.7.0 – 22.12.2026
 
 - Kern v0.5.0: Benutzername aus dem TrueGames-Konto. Käsekästchen füllt damit den Namen für neue Partien und beim Beitreten vor. Man kann ihn pro Partie ändern, so wie Gäste ihren Namen eintippen.

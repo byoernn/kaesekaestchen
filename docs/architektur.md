@@ -49,7 +49,7 @@ Käsekästchen ist ein offline spielbares Web-Spiel in Karopapier-Optik für bel
 | Texte | `src/i18n/` | `de.json`, `en.json` |
 | Plugin | `src/plugin/` | Plugin für den Kern |
 | Worker | `src/worker.js` | Kern plus Plugin |
-| Assets | `public/` | Schriften (WOFF2), Icons, Service Worker |
+| Assets | `public/` | Schriften (WOFF2), Icons, Service Worker (cache-first; nach einem Update lädt `app.js` einmal neu, nur auf Seiten ohne laufenden Zustand) |
 
 Zustand und Speicher auf dem Gerät: siehe [spiel.md](spiel.md), Kapitel 6.
 

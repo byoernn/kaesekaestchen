@@ -990,9 +990,26 @@ function screenInfo() {
 
 // ---------- Router ----------
 
+// Selbst-Neuladen nach einem Update: nur auf Seiten ohne laufenden Zustand.
+let updateReady = false;
+const RELOAD_SAFE = new Set(['/', '/partien', '/regeln', '/info']);
+function maybeReload() {
+  const path = (location.hash.replace(/^#/, '') || '/').split('?')[0];
+  if (!updateReady || !RELOAD_SAFE.has(path)) return false;
+  // Schutz gegen Schleifen: höchstens einmal pro Minute
+  try {
+    const last = Number(sessionStorage.getItem('kk.reloaded') || 0);
+    if (Date.now() - last < 60e3) return false;
+    sessionStorage.setItem('kk.reloaded', String(Date.now()));
+  } catch { /* ohne sessionStorage trotzdem neu laden */ }
+  location.reload();
+  return true;
+}
+
 function route() {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [path, query = ''] = raw.split('?');
+  if (maybeReload()) return;
   window.scrollTo(0, 0);
   if (path === '/anmeldung') return screenAuthReturn(query);
   if (path === '/anmelden') return screenLogin();
@@ -1018,7 +1035,16 @@ async function main() {
   addEventListener('hashchange', route);
   dark.addEventListener('change', () => { if (location.hash === '#/spiel') route(); });
   route();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // Neue Version: Der neue Service Worker übernimmt (skipWaiting, clients.claim). Dann einmal neu laden,
+    // aber nicht mitten in einer Partie, im Formeditor oder während der Anmeldung (siehe maybeReload).
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) { updateReady = true; maybeReload(); } });
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // Lange offene Seiten (App vom Startbildschirm) prüfen beim Zurückkehren auf Updates.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
 }
 
 main();
