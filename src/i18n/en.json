@@ -139,6 +139,8 @@
   "error.seat_taken": "This seat is taken.",
   "error.already_started": "The game has already started.",
   "error.server_error": "Server error.",
+  "error.bad_code": "A code has 6 characters: letters except I and O, digits from 2.",
+  "new.replace.confirm": "Your current game will be lost. Start a new one anyway?",
   "error.network": "No connection to the server.",
   "error.offline": "No connection.",
   "error.not_found": "This game does not exist (any more).",

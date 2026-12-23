@@ -139,6 +139,8 @@
   "error.seat_taken": "Der Platz ist schon vergeben.",
   "error.already_started": "Die Partie hat schon begonnen.",
   "error.server_error": "Fehler auf dem Server.",
+  "error.bad_code": "Ein Code hat 6 Zeichen: Buchstaben ohne I und O, Ziffern ab 2.",
+  "new.replace.confirm": "Deine laufende Partie geht dabei verloren. Trotzdem neu beginnen?",
   "error.network": "Keine Verbindung zum Server.",
   "error.offline": "Keine Verbindung.",
   "error.not_found": "Diese Partie gibt es nicht (mehr).",

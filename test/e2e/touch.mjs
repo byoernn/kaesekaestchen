@@ -1,0 +1,136 @@
+// E2E Touch: Wischen von Punkt zu Punkt, Tippen und Zwei-Finger-Geste mit echten Touch-Ereignissen (CDP),
+// dazu die Rückfrage, bevor eine neue lokale Partie die laufende ersetzt.
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const PORT = 8127;
+const server = spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(PORT), OFFLINE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((r) => server.stdout.once('data', r));
+const shots = process.env.SHOTS || '';
+const browser = await chromium.launch();
+let failed = false;
+const check = (name, ok, info = '') => { console.log(ok ? 'ok  ' : 'FEHLER', name, info); if (!ok) failed = true; };
+
+try {
+  // Die drei Größen laufen gleichzeitig, jede in ihrem eigenen Browser-Kontext.
+  await Promise.all([['hoch', { width: 390, height: 844 }], ['klein', { width: 360, height: 640 }], ['quer', { width: 844, height: 390 }]].map(async ([name, viewport]) => {
+    // Fester Zufall je Größe, damit jeder Lauf dieselben Gesten macht.
+    let seed = 7;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const ctx = await browser.newContext({ viewport, hasTouch: true, isMobile: true, locale: 'de-DE' });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    const cdp = await ctx.newCDPSession(page);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id], i) => ({ x, y, id: id ?? i })) });
+
+    /** Neue Partie mit zwei Personen am Gerät, Quadrat, ohne vorgezeichneten Rand. */
+    const newGame = async () => {
+      await page.goto(`http://localhost:${PORT}/#/neu`);
+      await page.locator('button.chip').nth(1).tap();
+      for (let i = 0; i < 2 && (await page.locator('.seat input').count()) < 2; i++) await page.locator('.seat').nth(1).locator('button.chip').first().tap();
+      const border = page.locator('.toggle input').nth(1);
+      if (await border.isChecked()) await border.tap();
+      await page.locator('button.btn.primary').tap();
+    };
+    const history = () => page.evaluate(() => JSON.parse(localStorage.getItem('kk.v1.local')).history.map((x) => x.move.e));
+    const confirmIfAsked = async () => { const b = page.locator('.actions .btn.primary:has-text("✓")'); if (await b.count()) await b.tap(); };
+
+    await newGame();
+    await page.waitForSelector('svg.board .dot');
+    // Alle Striche mit Bildschirm-Koordinaten.
+    const lines = await page.evaluate(async () => {
+      const { topology } = await import('/src/rules/topology.js');
+      const { shape } = JSON.parse(localStorage.getItem('kk.v1.local')).options;
+      const m = document.querySelector('svg.board').getScreenCTM();
+      const p = (x, y) => { const q = new DOMPoint(x, y).matrixTransform(m); return [q.x, q.y]; };
+      return topology(shape).edges.map((e) => [p(e.x1, e.y1), p(e.x2, e.y2)]);
+    });
+    const order = lines.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+
+    // Wischen: Hälfte genau, Hälfte mit 5 px Streuung; jedes dritte Mal 20 % über den Zielpunkt hinaus.
+    const swipes = order.slice(0, Math.min(40, order.length - 8));
+    let right = 0;
+    for (const [n, i] of swipes.entries()) {
+      const s = n % 2 ? 5 : 0;
+      const over = n % 3 === 2 ? 1.2 : 1;
+      let [a, b] = lines[i];
+      if (rnd() < 0.5) [a, b] = [b, a];
+      const j = () => (rnd() * 2 - 1) * s;
+      const from = [a[0] + j(), a[1] + j()];
+      const to = [a[0] + (b[0] - a[0]) * over + j(), a[1] + (b[1] - a[1]) * over + j()];
+      const before = (await history()).length;
+      await touch('touchStart', [from]);
+      for (let k = 1; k <= 5; k++) await touch('touchMove', [[from[0] + (to[0] - from[0]) * k / 5, from[1] + (to[1] - from[1]) * k / 5]]);
+      await touch('touchEnd', []);
+      await confirmIfAsked();
+      const h = await history();
+      if (h.length === before + 1 && h.at(-1) === i) right++;
+    }
+    check(`${name}: Wischen`, right === swipes.length, `${right} von ${swipes.length}`);
+
+    // Wischen über einen schon gesetzten Strich setzt nichts, auch keinen Nachbarn.
+    let n = (await history()).length;
+    const [ta, tb] = lines[(await history())[0]];
+    await touch('touchStart', [ta]);
+    for (let k = 1; k <= 5; k++) await touch('touchMove', [[ta[0] + (tb[0] - ta[0]) * k / 5, ta[1] + (tb[1] - ta[1]) * k / 5]]);
+    await touch('touchEnd', []);
+    await confirmIfAsked();
+    check(`${name}: Wischen über gesetzten Strich`, (await history()).length === n);
+
+    // Tippen auf die Mitte.
+    const done = new Set(await history());
+    const free = lines.map((_, i) => i).filter((i) => !done.has(i));
+    const mid = (i) => [(lines[i][0][0] + lines[i][1][0]) / 2, (lines[i][0][1] + lines[i][1][1]) / 2];
+    await page.touchscreen.tap(...mid(free[0]));
+    await confirmIfAsked();
+    check(`${name}: Tippen`, (await history()).at(-1) === free[0]);
+
+    // Zwei Finger, dann einer hoch und der andere zieht weiter: setzt nie einen Strich.
+    n = (await history()).length;
+    const p1 = mid(free[1]);
+    await touch('touchStart', [p1]);
+    await touch('touchStart', [p1, [p1[0] + 60, p1[1] + 40]]);
+    await touch('touchMove', [p1, [p1[0] + 62, p1[1] + 42]]);
+    await touch('touchEnd', [[p1[0] + 62, p1[1] + 42, 1]]); // nur der zweite Finger hebt ab
+    await touch('touchMove', [[p1[0] + 4, p1[1] + 2]]);
+    await touch('touchEnd', []);
+    await confirmIfAsked();
+    check(`${name}: Zwei Finger setzen nichts`, (await history()).length === n);
+
+    // Neue Partie: Rückfrage, solange die alte läuft.
+    const old = await history();
+    await newGame();
+    const dialog = page.locator('.overlay[role="dialog"]');
+    const asked = await dialog.waitFor({ timeout: 2000 }).then(() => true, () => false);
+    check(`${name}: Rückfrage vor neuer Partie`, asked);
+    if (asked) {
+      if (shots) await page.screenshot({ path: `${shots}/touch-${name}-rueckfrage.png` });
+      await dialog.locator('.btn:not(.primary)').tap();
+      check(`${name}: Nein behält die Partie`, (await history()).join() === old.join() && page.url().endsWith('#/neu'));
+      await page.locator('.page button.btn.primary').last().tap();
+      await dialog.locator('.btn.primary').tap();
+      await page.waitForSelector('svg.board .dot');
+      check(`${name}: Ja beginnt neu`, (await history()).length === 0);
+      // Ohne gesetzten Strich gibt es nichts zu verlieren, also keine Rückfrage.
+      await newGame();
+      check(`${name}: leere Partie ohne Rückfrage`, await page.waitForSelector('svg.board .dot', { timeout: 2000 }).then(() => true, () => false));
+    }
+
+    // Unvollständiger Code auf dem Start meldet sich.
+    await page.goto(`http://localhost:${PORT}/#/`);
+    await page.fill('.code-input', 'AB');
+    await page.evaluate(() => { window.invalid = 0; document.querySelector('.code-input').addEventListener('invalid', () => { window.invalid++; }); });
+    await page.locator('.code-input + button').tap();
+    check(`${name}: falscher Code meldet sich`, await page.evaluate(() => window.invalid === 1));
+    check(`${name}: keine Fehler`, errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }));
+} finally {
+  await browser.close();
+  server.kill();
+}
+process.exit(failed ? 1 : 0);

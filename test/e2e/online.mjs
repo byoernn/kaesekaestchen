@@ -98,6 +98,23 @@ try {
   await host.waitForSelector(`a:has-text("${code2} · Lobby")`, { timeout: 10000 });
   await host.waitForSelector(`a:has-text("${code} · Beendet")`, { timeout: 10000 });
   if (shots) await host.screenshot({ path: `${shots}/online-partien.png`, fullPage: true });
+  // Unbekannter Code: Meldung mit Zurück-Knopf statt endlos „Verbinde …“, auch bei einem alten Einladungslink.
+  // Eigene Seite ohne Fehlersammler: Der Browser schreibt die Antwort 404 selbst in die Konsole.
+  const lost = await (await browser.newContext({ locale: 'de-DE', viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })).newPage();
+  await lost.goto(`${base}/`);
+  await lost.fill('.code-input', 'ZZZZZZ');
+  await lost.locator('.code-input + button').tap();
+  await lost.waitForSelector('text=Diese Partie gibt es nicht (mehr).', { timeout: 8000 });
+  if (shots) await lost.screenshot({ path: `${shots}/online-unbekannt.png` });
+  await lost.locator('a:has-text("Zum Start")').tap();
+  await lost.waitForSelector('.code-input');
+  // Server nicht erreichbar: Meldung, danach klappt „Noch einmal versuchen“.
+  await lost.route('**/api/v1/games/*', (r) => r.abort());
+  await lost.goto(`${base}/#/p/${code2}`);
+  await lost.waitForSelector('text=Keine Verbindung zum Server.', { timeout: 8000 });
+  await lost.unroute('**/api/v1/games/*');
+  await lost.locator('button:has-text("Noch einmal versuchen")').tap();
+  await lost.waitForSelector(`.code:has-text("${code2}")`, { timeout: 8000 });
   const hScroll = await guest.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   console.log('online', { code, rematch: true, moves, loops: guard, hScroll, errors });
   if (errors.length || hScroll) failed = true;

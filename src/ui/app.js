@@ -99,6 +99,25 @@ function announce(text) {
   setTimeout(() => { live.textContent = text; }, 20);
 }
 
+/** Rückfrage mit Ja und Nein in `overlay`. Liefert true bei Ja. */
+function askYesNo(overlay, text) {
+  return new Promise((resolve) => {
+    const done = (yes) => { overlay.replaceChildren(); resolve(yes); };
+    overlay.replaceChildren(
+      h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true' },
+        h('div', { class: 'card stack' },
+          h('p', {}, text),
+          h('div', { class: 'row spread' },
+            h('button', { class: 'btn', type: 'button', onclick: () => done(false) }, t('game.no')),
+            h('button', { class: 'btn primary', type: 'button', onclick: () => done(true) }, t('game.yes')),
+          ),
+        ),
+      ),
+    );
+    overlay.querySelector('.btn.primary').focus();
+  });
+}
+
 async function loadLang(code) {
   const res = await fetch(new URL(`../i18n/${code}.json`, import.meta.url));
   setCatalog(code, await res.json());
@@ -215,7 +234,7 @@ function joinByCode(label = t('start.join')) {
   const go = () => {
     const c = input.value.trim().toUpperCase();
     if (/^[2-9A-HJ-NP-Z]{6}$/.test(c)) location.hash = `#/p/${c}`;
-    else input.setCustomValidity(t('error.not_found'));
+    else { input.setCustomValidity(t('error.bad_code')); input.reportValidity(); }
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   input.addEventListener('input', () => input.setCustomValidity(''));
@@ -407,6 +426,7 @@ function screenNew() {
         ),
       ),
       h('p', { class: 'muted', id: 'name-error', role: 'alert' }),
+      h('div', { id: 'new-overlay' }),
       h('div', { class: 'row spread' },
         h('a', { class: 'btn', href: '#/' }, t('new.back')),
         h('button', { class: 'btn primary', type: 'button', disabled: !!error, onclick: (ev) => { ev.target.disabled = true; startFromDraft(shape).finally(() => { ev.target.disabled = false; }); } }, online ? t('new.go.online') : t('new.go')),
@@ -431,6 +451,12 @@ async function startFromDraft(shape) {
       continue;
     }
     seats.push(s.kind === 'ai' ? { kind: 'ai', level: s.level, name } : { kind: 'here', name });
+  }
+  // Eine lokale Partie ersetzt die gespeicherte. Läuft dort schon etwas, erst fragen.
+  if (!seats.some((s) => s.kind === 'invite')) {
+    const old = loadRoom();
+    if (old && !old.result && old.match.history.length > 0
+      && !(await askYesNo(document.getElementById('new-overlay'), t('new.replace.confirm')))) return;
   }
   settings.names = seats.filter((s) => s.kind === 'here').map((s) => s.name);
   store.set('settings', settings);
@@ -658,20 +684,7 @@ function screenGame(remote) {
   const leave = () => { r.pause(true); offs.forEach((off) => off()); removeEventListener('hashchange', leave); };
   addEventListener('hashchange', leave);
 
-  function confirmDialog(text, onYes) {
-    overlay.replaceChildren(
-      h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true' },
-        h('div', { class: 'card stack' },
-          h('p', {}, text),
-          h('div', { class: 'row spread' },
-            h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('game.no')),
-            h('button', { class: 'btn primary', type: 'button', onclick: () => { overlay.replaceChildren(); onYes(); } }, t('game.yes')),
-          ),
-        ),
-      ),
-    );
-    overlay.querySelector('.btn.primary').focus();
-  }
+  const confirmDialog = (text, onYes) => askYesNo(overlay, text).then((yes) => { if (yes) onYes(); });
 
   function menu() {
     const seat = st().turn;
@@ -855,23 +868,35 @@ function screenGame(remote) {
 
 // ---------- Online: Lobby und Beitritt ----------
 
+let onlineCall = 0;
+
 async function screenOnline(code) {
   code = code.toUpperCase();
+  const call = ++onlineCall;
   let r = room?.kind === 'remote' && room.code === code && !room.closed ? room : null;
   if (!r) {
-    app.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, t('online.connecting'))));
+    const left = () => call !== onlineCall || location.hash.toUpperCase() !== `#/P/${code}`;
+    const quit = () => h('a', { class: 'btn', href: '#/' }, t('game.quit'));
+    app.replaceChildren(h('div', { class: 'page stack' }, h('p', { class: 'muted' }, t('online.connecting')), quit()));
     try {
+      // Erst fragen, ob es die Partie gibt: Einen abgelehnten WebSocket hält der Kern für ein Netzproblem und versucht es endlos.
+      await core.previewRoom(code);
+      if (left()) return;
       room?.kind === 'remote' && room.close();
       r = await core.joinRoom(code);
-      room = r;
     } catch (e) {
+      if (e.code === 'not_found') forgetOnline(code);
+      if (left()) return;
       app.replaceChildren(h('div', { class: 'page stack' },
         h('h1', {}, t('lobby.title')),
-        h('p', {}, t(`error.${e.code || 'network'}`)),
-        h('a', { class: 'btn', href: '#/' }, t('game.quit'))));
+        h('p', { role: 'alert' }, t(`error.${e.code || 'network'}`)),
+        e.code !== 'not_found' && h('button', { class: 'btn primary', type: 'button', onclick: () => screenOnline(code) }, t('auth.retry')),
+        quit()));
       return;
     }
-    if (location.hash.toUpperCase() !== `#/P/${code}`) return;
+    // Inzwischen weggegangen: Verbindung schließen und eine andere Partie in `room` nicht überschreiben.
+    if (left()) { r.close(); return; }
+    room = r;
   }
   if (auth.user()) r.claimAll();
   if (r.status !== 'lobby') return screenGame(r);

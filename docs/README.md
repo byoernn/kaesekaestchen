@@ -1,6 +1,6 @@
 # Dokumentation
 
-Stand: 22.12.2026
+Stand: 23.12.2026
 
 | Datei | Inhalt |
 | --- | --- |

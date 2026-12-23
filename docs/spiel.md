@@ -1,6 +1,6 @@
 # Käsekästchen – Spielbeschreibung
 
-Stand: 22.12.2026 · Status: abgenommen (M0) · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 23.12.2026 · Status: abgenommen (M0) · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Käsekästchen ist das erste Spiel auf dem TrueGames CoreService. Es ist ein offline spielbares Web-Spiel in Karopapier-Optik für beliebig viele Personen auf frei geformten Feldern. Diese Datei beschreibt das Spiel. Die Architektur des Spiels steht in [architektur.md](architektur.md). Kern, Anmeldung und Protokoll beschreibt die [Architektur von truegames-core](https://github.com/byoernn/truegames-core/blob/main/docs/architektur.md).
 
@@ -79,7 +79,7 @@ Vorbelegt: „Hier“ und „KI Stufe 2“. Mit + und − ändert man die Zahl d
 ### Ablauf
 
 1. Neue Partie: Form und Sitze wählen, „Los geht's“.
-2. Ohne Einladen-Sitz direkt zum Spielfeld. Mit Einladen-Sitz wählt eine nicht angemeldete Person „Anmelden“ oder „Als Gast spielen“. Dann legt der Server die Partie an, die Lobby zeigt Code und Link. Start, sobald alle Einladen-Sitze belegt sind; der Gastgeber kann früher starten, leere Plätze werden dann KI.
+2. Ohne Einladen-Sitz direkt zum Spielfeld. Läuft schon eine lokale Partie mit mindestens einem Zug, fragt das Spiel vorher, ob sie ersetzt werden soll. Mit Einladen-Sitz wählt eine nicht angemeldete Person „Anmelden“ oder „Als Gast spielen“. Dann legt der Server die Partie an, die Lobby zeigt Code und Link. Start, sobald alle Einladen-Sitze belegt sind; der Gastgeber kann früher starten, leere Plätze werden dann KI.
 3. Spielfeld: Wer dran ist, wird hervorgehoben, der Stift nimmt seine Farbe an. KI-Züge erscheinen mit 0,4–0,8 s Verzögerung.
 4. Jede Partie wird nach jedem Zug gesichert (lokal im `localStorage`, online auf dem Server) und steht unter „Meine Partien“.
 
@@ -101,9 +101,9 @@ Ein Strich wird beim Loslassen gesetzt, nicht beim Berühren: Der Finger wählt,
 **Gesten**
 
 - Tippen: wählt den nächstgelegenen freien Strich, Vorschau in eigener Farbe, Loslassen setzt.
-- Wischen von Punkt zu Punkt: Liegen Start und Ende auf Nachbarpunkten, gilt dieser Strich.
+- Wischen von Punkt zu Punkt: Beginnt der Finger höchstens 0,4 Strichlängen neben einem Punkt, bestimmt nach 0,4 Strichlängen Weg die Richtung den Strich ab diesem Punkt. Über den Zielpunkt hinaus wischen ist erlaubt. Ist der Strich schon gesetzt oder die Richtung zu schräg (über etwa 35°), setzt das Wischen nichts.
 - Abbrechen: Finger aus dem Feld oder weiter als 1,5 Strichlängen wegziehen, dann loslassen.
-- Zwei Finger: zoomen und verschieben, setzt nie einen Strich. Doppeltipp auf freie Fläche: Zoom zurücksetzen.
+- Zwei Finger: zoomen und verschieben, setzt nie einen Strich, auch nicht mit dem Finger, der danach liegen bleibt. Doppeltipp auf freie Fläche: Zoom zurücksetzen.
 - Aussetzen (nur ohne Zugzwang) über den Knopf, mit kurzer Rückfrage, damit es nicht versehentlich passiert.
 
 **Zielgrößen**
@@ -142,6 +142,7 @@ Die KI ist in jeder Partie verfügbar, lokal und online, als beliebig viele Sitz
 
 Den Ablauf beschreibt [Architektur von truegames-core](https://github.com/byoernn/truegames-core/blob/main/docs/architektur.md), Kapitel 6. Für Käsekästchen gilt zusätzlich:
 
+- Vor dem Verbinden fragt das Spiel den Server, ob es die Partie gibt. Bei unbekanntem oder abgelaufenem Code erscheint „Diese Partie gibt es nicht (mehr)“, ohne Verbindung „Noch einmal versuchen“.
 - Online spielt man angemeldet oder als Gast. Als Gast reicht der Einladungslink, ohne Konto und ohne App. Ein Gastsitz gilt nur auf diesem Gerät.
 - Kein Zeitlimit. Wer offline ist, wird nicht übersprungen. „Meine Partien“ zeigt, wo man dran ist.
 - Der Gastgeber kann einen abwesenden Sitz jederzeit als aufgegeben markieren. Seine Kästchen bleiben.

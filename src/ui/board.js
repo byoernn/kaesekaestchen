@@ -111,6 +111,29 @@ function distToSegment(px, py, e) {
  * @param {()=>boolean} opt.canMove darf gerade ein Mensch an diesem Gerät ziehen?
  * @param {(state:object)=>void} [opt.onSelect] Auswahl geändert (für „Zug bestätigen“)
  */
+// Wischen von Punkt zu Punkt, Maße in Strichlängen.
+const SWIPE_GRAB = 0.4; // so nah muss ein Wischen an einem Punkt beginnen
+const SWIPE_MIN = 0.4; // ab diesem Weg entscheidet die Richtung
+
+/** Punkt, an dem ein Wischen beginnt, oder null, wenn keiner nah genug liegt. */
+export function swipeStart(topo, x, y) {
+  let best = null, bd = SWIPE_GRAB;
+  for (const [dx, dy] of topo.dots) {
+    const d = Math.hypot(x - dx, y - dy);
+    if (d < bd) { bd = d; best = [dx, dy]; }
+  }
+  return best;
+}
+
+/** Strich vom Punkt `dot` in Richtung des Fingers. -1: zu kurz, zu schräg oder dort gibt es keinen Strich. */
+export function swipeEdge(topo, [px, py], x, y) {
+  const dx = x - px, dy = y - py;
+  const along = Math.max(Math.abs(dx), Math.abs(dy)), across = Math.min(Math.abs(dx), Math.abs(dy));
+  if (along < SWIPE_MIN || across > along * 0.7) return -1;
+  const qx = px + (along === Math.abs(dx) ? Math.sign(dx) : 0), qy = py + (along === Math.abs(dx) ? 0 : Math.sign(dy));
+  return topo.edges.findIndex((e) => (e.x1 === px && e.y1 === py && e.x2 === qx && e.y2 === qy) || (e.x1 === qx && e.y1 === qy && e.x2 === px && e.y2 === py));
+}
+
 export function createBoard(svg, opt) {
   let state = null;
   let topo = null;
@@ -125,6 +148,7 @@ export function createBoard(svg, opt) {
   const pointers = new Map();
   let pinch = null;
   let lastTap = 0;
+  let swipe = null; // { dot, x, y, on }: Startpunkt und Fingerposition; on, sobald die Richtung entscheidet
 
   const defs = el('defs', {}, svg);
   const paper = el('g', { class: 'paper' }, svg);
@@ -245,14 +269,18 @@ export function createBoard(svg, opt) {
     svg.setPointerCapture(ev.pointerId);
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pointers.size === 2) {
-      preview = -1;
+      preview = -2; // gesperrt, bis alle Finger oben sind: Zwei Finger setzen nie einen Strich
+      swipe = null;
       const [a, b] = [...pointers.values()];
       pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, view: { ...view } };
       draw();
       return;
     }
-    if (pointers.size > 2 || !opt.canMove()) return;
+    if (pointers.size > 2) return;
     const p = toLocal(ev);
+    const dot = swipeStart(topo, p.x, p.y);
+    swipe = dot && { dot, x: p.x, y: p.y, on: false };
+    if (!opt.canMove()) return;
     const now = Date.now();
     const hit = nearestFree(p.x, p.y);
     if (hit < 0 && now - lastTap < 300) setView(home);
@@ -285,6 +313,14 @@ export function createBoard(svg, opt) {
     // Abbrechen: weiter als 1,5 Strichlängen vom gewählten Strich weg.
     if (preview >= 0 && distToSegment(p.x, p.y, topo.edges[preview]) > 1.5) { preview = -2; draw(); return; }
     if (preview === -2) return;
+    // Wischen von Punkt zu Punkt: Die Richtung entscheidet, nicht der nächste Strich. Am Zielpunkt liegen mehrere gleich nah.
+    if (swipe && !swipe.on && Math.hypot(p.x - swipe.x, p.y - swipe.y) >= SWIPE_MIN) swipe.on = true;
+    if (swipe?.on) {
+      const e = swipeEdge(topo, swipe.dot, p.x, p.y);
+      const next = e >= 0 && state.edges[e] === FREE ? e : -1;
+      if (next !== preview) { preview = next; draw(); }
+      return;
+    }
     const hit = nearestFree(p.x, p.y);
     if (hit >= 0 && hit !== preview) { preview = hit; draw(); }
   });

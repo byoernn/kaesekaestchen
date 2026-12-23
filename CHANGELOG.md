@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.8.2 – 23.12.2026
+
+- Wischen von Punkt zu Punkt: Die Richtung ab dem Startpunkt bestimmt den Strich. Vorher gewann am Zielpunkt oft ein Nachbarstrich. Liegt dort schon ein Strich oder ist die Richtung zu schräg, setzt das Wischen nichts.
+- Zwei Finger setzen auch dann keinen Strich mehr, wenn nach dem Zoomen ein Finger liegen bleibt.
+- Online: Ein unbekannter oder abgelaufener Code meldet sich sofort, mit Knopf „Zum Start“. Ohne Verbindung gibt es „Noch einmal versuchen“. Ein unvollständiger Code zeigt am Eingabefeld, was fehlt.
+- Neue Partie: Rückfrage, bevor sie eine laufende lokale Partie mit mindestens einem Zug ersetzt.
+
 ## 0.8.1 – 23.12.2026
 
 - Kern 0.8.0: „Datei speichern“ im Diagnose-Band nutzt `saveFile`. In der TrueGames-App ab Version 0.7.0 öffnet sich „Speichern unter“, im Browser startet ein Download.
