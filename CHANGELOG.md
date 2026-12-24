@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.11.0 – 24.12.2026
+
+- „Sofort spielen“ auf dem Start: ein Tipp bis zur Partie, Zufallsform gegen die zuletzt gewählte KI-Stufe. Läuft schon eine Partie, fragt das Spiel vorher.
+- Neue Partie: Regeln sind eingeklappt, eine Zeile nennt die aktuelle Wahl. „Los geht's“ und Fehlermeldungen bleiben unten sichtbar.
+
 ## 0.10.0 – 24.12.2026
 
 - Klänge: Stiftstrich, Kästchen mit steigender Tonhöhe je Kette, Sieg, Niederlage und Gleichstand. Im Browser erzeugt, ohne Dateien. Schalter „Klänge“ auf der Info-Seite und im Menü der Partie, Standard an.

@@ -156,15 +156,27 @@ function screenStart() {
       h('div', { class: 'title' }, h('h1', {}, t('app.title')), h('p', { class: 'muted' }, t('app.tagline'))),
       h('div', { class: 'stack' },
         running && h('a', { class: 'btn primary', href: '#/spiel' }, t('start.continue')),
-        h('a', { class: running ? 'btn' : 'btn primary', href: '#/neu' }, t('start.new')),
+        h('button', { class: running ? 'btn' : 'btn primary', type: 'button', id: 'quick', onclick: quickPlay }, t('start.quick')),
+        h('a', { class: 'btn', href: '#/neu' }, t('start.new')),
         h('a', { class: 'btn', href: '#/partien' }, t('start.games')),
         joinByCode(),
         h('a', { class: 'btn', href: '#/regeln' }, t('start.rules')),
         h('a', { class: 'btn', href: '#/info' }, t('start.info')),
       ),
       accountRow(),
+      h('p', { class: 'muted', id: 'name-error', role: 'alert' }),
+      h('div', { id: 'new-overlay' }),
     ),
   );
+}
+
+/** „Sofort spielen“: Zufallsform gegen eine KI mit Standardregeln, Stufe wie zuletzt gewählt. */
+async function quickPlay(ev) {
+  const button = ev.currentTarget;
+  button.disabled = true;
+  const d = newDraft();
+  await startFromDraft(draftShape(d), d);
+  button.disabled = false;
 }
 
 // ---------- Anmeldung ----------
@@ -339,7 +351,7 @@ function newDraft() {
     border: true,
     undo: false,
     first: 'random',
-    seats: [{ kind: 'here', name: accountName() || last[0] || t('new.seat.default', { n: 1 }) }, { kind: 'ai', level: 2 }],
+    seats: [{ kind: 'here', name: accountName() || last[0] || t('new.seat.default', { n: 1 }) }, { kind: 'ai', level: settings.level || 2 }],
   };
 }
 
@@ -362,6 +374,11 @@ function previewSvg(shape) {
     svg.appendChild(r);
   }
   return svg;
+}
+
+/** Eine Zeile über die eingeklappten Regeln, damit man sie kennt, ohne sie zu öffnen. */
+function rulesSummary(d) {
+  return [t(d.zugzwang ? 'new.sum.zugzwang' : 'new.sum.pass'), t(d.border !== false ? 'new.sum.border' : 'new.sum.noborder'), d.undo && t('new.sum.undo')].filter(Boolean).join(' · ');
 }
 
 function screenNew() {
@@ -436,19 +453,20 @@ function screenNew() {
           }, '+'),
         ),
       ),
-      h('div', { class: 'card' },
-        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.zugzwang, onchange: (e) => { d.zugzwang = e.target.checked; } }), t('new.zugzwang')),
-        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.border !== false, onchange: (e) => { d.border = e.target.checked; } }), t('new.border')),
-        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.undo, onchange: (e) => { d.undo = e.target.checked; } }), t('new.undo')),
+      h('details', { class: 'card', open: !!d.more, ontoggle: (e) => { d.more = e.target.open; } },
+        h('summary', {}, h('span', {}, t('new.more')), h('span', { class: 'muted small' }, rulesSummary(d))),
+        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.zugzwang, onchange: (e) => { d.zugzwang = e.target.checked; rerender(); } }), t('new.zugzwang')),
+        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.border !== false, onchange: (e) => { d.border = e.target.checked; rerender(); } }), t('new.border')),
+        h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: d.undo, onchange: (e) => { d.undo = e.target.checked; rerender(); } }), t('new.undo')),
         h('div', { class: 'row' },
           h('span', {}, t('new.first') + ':'),
           chip(t('new.first.random'), d.first === 'random', () => { d.first = 'random'; rerender(); }),
           chip(t('new.first.seat1'), d.first === 'seat1', () => { d.first = 'seat1'; rerender(); }),
         ),
       ),
-      h('p', { class: 'muted', id: 'name-error', role: 'alert' }),
       h('div', { id: 'new-overlay' }),
-      h('div', { class: 'row spread' },
+      h('div', { class: 'row spread footer' },
+        h('p', { id: 'name-error', role: 'alert' }),
         h('a', { class: 'btn', href: '#/' }, t('new.back')),
         h('button', { class: 'btn primary', type: 'button', disabled: !!error, onclick: (ev) => { ev.target.disabled = true; startFromDraft(shape).finally(() => { ev.target.disabled = false; }); } }, online ? t('new.go.online') : t('new.go')),
       ),
@@ -456,8 +474,7 @@ function screenNew() {
   );
 }
 
-async function startFromDraft(shape) {
-  const d = draft;
+async function startFromDraft(shape, d = draft) {
   const seats = [];
   const err = (code) => { document.getElementById('name-error').textContent = t(`error.${code}`); };
   for (const s of d.seats) {
@@ -480,6 +497,8 @@ async function startFromDraft(shape) {
       && !(await askYesNo(document.getElementById('new-overlay'), t('new.replace.confirm')))) return;
   }
   settings.names = seats.filter((s) => s.kind === 'here').map((s) => s.name);
+  const ais = seats.filter((s) => s.kind === 'ai');
+  if (ais.length) settings.level = ais[0].level;
   store.set('settings', settings);
   try {
     room?.close();

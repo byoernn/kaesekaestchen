@@ -123,6 +123,18 @@ button, input, select { font: inherit; color: inherit; }
 .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .toggle input { width: 24px; height: 24px; accent-color: var(--accent); }
 
+/* Neue Partie: eingeklappte Regeln, Startknopf immer sichtbar */
+details > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 44px; cursor: pointer; font-size: 24px; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: '▸'; font-size: 18px; }
+details[open] > summary::before { content: '▾'; }
+.footer {
+  position: sticky; bottom: 0; z-index: 5; margin: 0 -16px; padding: 8px 16px; padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: var(--paper); border-top: 2px dashed var(--grid);
+}
+.footer p { flex-basis: 100%; margin: 0; }
+.page:has(> .footer) { padding-bottom: 0; }
+
 /* Diagnose-Band */
 .diag-band {
   position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;

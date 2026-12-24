@@ -31,6 +31,7 @@ try {
       await page.goto(`http://localhost:${PORT}/#/neu`);
       await page.locator('button.chip').nth(1).tap();
       for (let i = 0; i < 2 && (await page.locator('.seat input').count()) < 2; i++) await page.locator('.seat').nth(1).locator('button.chip').first().tap();
+      if (!(await page.locator('details[open]').count())) await page.locator('summary').tap();
       const border = page.locator('.toggle input').nth(1);
       if (await border.isChecked()) await border.tap();
       await page.locator('button.btn.primary').tap();
@@ -119,6 +120,28 @@ try {
       await newGame();
       check(`${name}: leere Partie ohne Rückfrage`, await page.waitForSelector('svg.board .dot', { timeout: 2000 }).then(() => true, () => false));
     }
+
+    // Neue Partie: „Los geht's“ ist ohne Scrollen sichtbar, Regeln sind eingeklappt.
+    await page.reload();
+    await page.goto(`http://localhost:${PORT}/#/neu`);
+    await page.waitForSelector('.footer .btn.primary');
+    const go = await page.locator('.footer .btn.primary').boundingBox();
+    check(`${name}: Startknopf sichtbar`, go.y >= 0 && go.y + go.height <= viewport.height, JSON.stringify(go));
+    check(`${name}: Regeln eingeklappt`, !(await page.locator('.toggle').first().isVisible()));
+    if (shots) await page.screenshot({ path: `${shots}/touch-${name}-neu.png` });
+    await page.locator('.seat input').first().fill('');
+    await page.locator('.footer .btn.primary').tap();
+    const msg = await page.locator('#name-error').boundingBox();
+    check(`${name}: Fehlermeldung sichtbar`, !!msg && msg.height > 10 && msg.y + msg.height <= viewport.height);
+    // „Sofort spielen“: ein Tipp bis zur Partie, bei laufender Partie mit Rückfrage.
+    await page.evaluate(() => localStorage.removeItem('kk.v1.local'));
+    await page.goto(`http://localhost:${PORT}/#/`);
+    await page.reload();
+    await page.waitForSelector('#quick');
+    if (shots) await page.screenshot({ path: `${shots}/touch-${name}-start.png` });
+    await page.locator('#quick').tap();
+    check(`${name}: Sofort spielen`, await page.waitForSelector('svg.board .dot', { timeout: 2000 }).then(() => true, () => false));
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('kk.v1.local')).seats[1].kind === 'ai');
 
     // Unvollständiger Code auf dem Start meldet sich.
     await page.goto(`http://localhost:${PORT}/#/`);

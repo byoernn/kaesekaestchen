@@ -56,8 +56,8 @@ Es gibt nur einen Weg, eine Partie anzulegen: „Neue Partie“. Jeder Sitz beko
 
 | Bildschirm | Route | Inhalt |
 | --- | --- | --- |
-| Start | `#/` | Neue Partie · Meine Partien („Du bist dran“) · Mit Code beitreten · Rätsel (ab M7) · Regeln · Info |
-| Neue Partie | `#/neu` | Form (Vorlagen, Zufall, Zeichnen) mit Vorschau, Größe, Zugzwang; darunter Sitzliste mit Farbe und Typ |
+| Start | `#/` | Sofort spielen (Zufallsform gegen die zuletzt gewählte KI-Stufe) · Neue Partie · Meine Partien („Du bist dran“) · Mit Code beitreten · Rätsel (ab M7) · Regeln · Info |
+| Neue Partie | `#/neu` | Form (Vorlagen, Zufall, Zeichnen) mit Vorschau, Größe; darunter Sitzliste mit Farbe und Typ; Regeln eingeklappt mit Kurzfassung; „Los geht's“ bleibt unten sichtbar |
 | Form zeichnen | `#/form` | Karopapier, Blöcke setzen und radieren, spiegeln, unter eigenem Namen speichern |
 | Lobby (nur online) | `#/p/CODE` | Code groß, Link teilen, QR-Code (lokal erzeugt), Sitze füllen sich, Start durch Gastgeber |
 | Spielfeld | `#/spiel/ID` bzw. `#/p/CODE` | Feld; oben Sitze mit Kästchenzahl und wer dran ist; Knopf „Aussetzen“ (nur ohne Zugzwang); Knopf „Rückgängig“ (nur mit Option); online Verbindungsanzeige und Kurzreaktionen |
