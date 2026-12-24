@@ -28,6 +28,27 @@ function strokePath(e, i) {
 }
 
 /**
+ * Tintenstrich: zwei Linien mit eigenem Zittern übereinander. So wird der Strich mal dicker, mal dünner,
+ * und die Zeichenanimation über stroke-dashoffset funktioniert weiter.
+ */
+function inkStroke(e, i, attrs, parent) {
+  const g = el('g', attrs, parent);
+  el('path', { d: strokePath(e, i), class: 'ink' }, g);
+  el('path', { d: strokePath(e, i + 5000), class: 'ink thin' }, g);
+  return g;
+}
+
+/** Dieselbe Topologie mit vertauschten Achsen, nur für die Anzeige. Die Indizes bleiben gleich. */
+export function flipped(topo) {
+  return {
+    ...topo, w: topo.h, h: topo.w,
+    boxes: topo.boxes.map((b) => ({ ...b, x: b.y, y: b.x })),
+    edges: topo.edges.map((e) => ({ ...e, x1: e.y1, y1: e.x1, x2: e.y2, y2: e.x2 })),
+    dots: topo.dots.map(([x, y]) => [y, x]),
+  };
+}
+
+/**
  * Vorgezeichneter Rand als durchgehende Linien: gerade Stücke zusammenfassen, Stücke an gemeinsamen Punkten verketten.
  * Ecken bleiben ohne Zittern, damit die Linie dort nicht bricht.
  */
@@ -112,6 +133,7 @@ function distToSegment(px, py, e) {
  * @param {(state:object)=>void} [opt.onSelect] Auswahl geändert (für „Zug bestätigen“)
  */
 // Wischen von Punkt zu Punkt, Maße in Strichlängen.
+const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
 const DRAW_MS = 260; // Dauer der Animationen wie in styles.css
 const FILL_MS = 420;
 const SWIPE_GRAB = 0.4; // so nah muss ein Wischen an einem Punkt beginnen
@@ -150,6 +172,7 @@ export function createBoard(svg, opt) {
   const pointers = new Map();
   let pinch = null;
   let lastTap = 0;
+  let base = null, turned = false;
   let swipe = null; // { dot, x, y, on }: Startpunkt und Fingerposition; on, sobald die Richtung entscheidet
 
   const defs = el('defs', {}, svg);
@@ -177,10 +200,24 @@ export function createBoard(svg, opt) {
     state = newState;
     colors = newColors;
     initials = newInitials;
-    topo = topology({ w: state.w, h: state.h, cells: state.cells });
+    base = topology({ w: state.w, h: state.h, cells: state.cells });
+    layout();
+  }
+
+  function shouldTurn() {
+    const r = svg.getBoundingClientRect();
+    const fit = (w, h) => Math.min(r.width / (w + PAD * 2), r.height / (h + PAD * 2));
+    return r.width > 0 && fit(base.h, base.w) > fit(base.w, base.h) * 1.1;
+  }
+
+  /** Ausrichtung wählen: Passt die Form mit vertauschten Achsen spürbar größer ins Feld, wird sie so gezeigt. */
+  function layout() {
+    turned = shouldTurn();
+    topo = turned ? flipped(base) : base;
     preview = -1;
     cursor = -1;
-    home = { x: -PAD, y: -PAD, w: state.w + PAD * 2, h: state.h + PAD * 2 };
+    swipe = null;
+    home = { x: -PAD, y: -PAD, w: topo.w + PAD * 2, h: topo.h + PAD * 2 };
     setView(home);
     drawStatic();
     draw();
@@ -194,8 +231,8 @@ export function createBoard(svg, opt) {
     // Karopapier: Raster im halben Punktabstand, großzügig über den Rand hinaus.
     const pat = el('pattern', { id: 'kk-grid', width: 0.5, height: 0.5, patternUnits: 'userSpaceOnUse' }, defs);
     el('path', { d: 'M0.5 0 L0 0 0 0.5', class: 'grid-line', fill: 'none' }, pat);
-    el('rect', { x: -50, y: -50, width: state.w + 100, height: state.h + 100, fill: 'url(#kk-grid)', class: 'grid' }, paper);
-    el('line', { x1: -0.35, y1: -50, x2: -0.35, y2: state.h + 50, class: 'margin' }, paper);
+    el('rect', { x: -50, y: -50, width: topo.w + 100, height: topo.h + 100, fill: 'url(#kk-grid)', class: 'grid' }, paper);
+    el('line', { x1: -0.35, y1: -50, x2: -0.35, y2: topo.h + 50, class: 'margin' }, paper);
     colors.forEach((c, i) => {
       const p = el('pattern', {
         id: `kk-hatch-${i}`, width: 0.16, height: 0.16, patternUnits: 'userSpaceOnUse',
@@ -236,7 +273,7 @@ export function createBoard(svg, opt) {
     state.edges.forEach((owner, i) => {
       if (owner === FREE) return;
       if (owner === BORDER) return; // als durchgehende Linie gezeichnet, siehe unten
-      const p = el('path', { d: strokePath(topo.edges[i], i), class: 'stroke', stroke: colors[owner] }, edgeLayer);
+      const p = inkStroke(topo.edges[i], i, { class: 'stroke', stroke: colors[owner] }, edgeLayer);
       if (i === fresh?.i) animateSince(p, 'fresh', fresh.t, DRAW_MS);
     });
     const show = preview >= 0 ? preview : cursor;
@@ -249,6 +286,7 @@ export function createBoard(svg, opt) {
   let fresh = null;
   const freshBoxes = new Map();
   let cheer = null;
+  let pen = null;
 
   function animateSince(node, cls, t, length = Infinity) {
     const age = performance.now() - t;
@@ -263,6 +301,7 @@ export function createBoard(svg, opt) {
     for (const [i, t] of freshBoxes) if (now - t > FILL_MS) freshBoxes.delete(i);
     if (drawnEdge >= 0) {
       fresh = { i: drawnEdge, t: now };
+      movePen(topo.edges[drawnEdge], newState.edges[drawnEdge]);
       let last = null;
       newState.boxes.forEach((o, i) => { if (o !== FREE && state.boxes[i] === FREE) { freshBoxes.set(i, now + DRAW_MS * 0.6); last = i; } });
       if (last !== null && chain > 1) showChain(topo.boxes[last], newState.boxes[last], chain);
@@ -271,6 +310,22 @@ export function createBoard(svg, opt) {
     if (!state.boxes.some((o) => o !== FREE) || drawnEdge < 0) cheer = null;
     if (preview >= 0 && state.edges[preview] !== FREE) preview = -1;
     draw();
+  }
+
+  /** Der Stift in der Farbe der Person fährt den Strich entlang und hebt danach ab. */
+  function movePen(e, owner) {
+    if (calm.matches) return;
+    pen?.remove();
+    const g = pen = el('g', { class: 'pen' }, fxLayer);
+    el('path', { d: 'M0 0 0.07 -0.2 0.62 -0.98 0.8 -0.85 0.24 -0.08Z', fill: colors[owner] ?? 'currentColor', class: 'barrel' }, g);
+    el('path', { d: 'M0 0 0.07 -0.2 0.24 -0.08Z', class: 'tip' }, g);
+    const at = (x, y) => `translate(${x}px, ${y}px)`;
+    const a = g.animate([
+      { transform: at(e.x1, e.y1), opacity: 1 },
+      { transform: at(e.x2, e.y2), opacity: 1, offset: 0.6, easing: 'ease-out' },
+      { transform: at(e.x2 + 0.35, e.y2 - 0.45), opacity: 0 },
+    ], { duration: DRAW_MS / 0.6, easing: 'cubic-bezier(0.3, 0.1, 0.4, 1)' });
+    a.onfinish = () => g.remove();
   }
 
   /** Kettenzähler: „+3“ steigt aus dem gerade geschlossenen Kästchen auf, je länger die Kette, desto größer. */
@@ -428,6 +483,15 @@ export function createBoard(svg, opt) {
       opt.onMove(c);
     }
   }
+
+  // Gedrehtes Handy oder neue Fenstergröße: Ausrichtung und „Zug bestätigen“ neu bestimmen.
+  new ResizeObserver(() => {
+    if (!base) return;
+    if (svg.getBoundingClientRect().width === 0) return;
+    if (shouldTurn() !== turned) layout();
+    else { const c = confirmMode; confirmMode = pxPerUnit() < 28; if (c === confirmMode) return; }
+    opt.onSelect?.(cursor);
+  }).observe(svg);
 
   return {
     setup,

@@ -71,7 +71,7 @@ try {
     const [page, seat, p] = ph.wait ? [guest, 1, await nextPoint(guest, 1)] : [host, 0, ph];
     if (!p || p.wait) { await host.waitForTimeout(100); continue; }
     await page.mouse.click(p.x, p.y);
-    if (await page.locator('.actions .btn.primary:has-text("✓")').count()) await page.click('.actions .btn.primary');
+    if (await page.locator('.actions .btn.primary:has(.icon)').count()) await page.click('.actions .btn.primary');
     moves[seat]++;
     await page.waitForTimeout(80);
     if (guard === 10 && shots) { await host.screenshot({ path: `${shots}/online-host.png` }); await guest.screenshot({ path: `${shots}/online-guest.png` }); }

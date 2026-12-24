@@ -151,6 +151,7 @@
   "new.sum.border": "border pre-drawn",
   "new.sum.noborder": "open border",
   "new.sum.undo": "undo on",
+  "new.shape.draw": "Draw your own shape",
   "error.network": "No connection to the server.",
   "error.offline": "No connection.",
   "error.not_found": "This game does not exist (any more).",

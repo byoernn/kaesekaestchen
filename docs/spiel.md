@@ -95,6 +95,11 @@ Vorbelegt: „Hier“ und „KI Stufe 2“. Mit + und − ändert man die Zahl d
 - Kästchen füllen sich in 0,4 s mit Schraffur, der Punktestand hüpft. Ab zwei Kästchen in Folge steigt „+2“, „+3“ … aus dem Kästchen auf.
 - Partieende: Das Feld bleibt 1,5 s sichtbar, die Kästchen des Siegers hüpfen nacheinander, der Rest verblasst kurz. Danach erscheint das Ergebnis, ein Sieg mit Stempel.
 - Klänge (Schalter „Klänge“, Standard an): Stift beim Strich, gezupfter Ton beim Kästchen, je Kästchen einer Kette eine Stufe höher, eigene Tonfolge für Sieg, Niederlage und Gleichstand. Alles entsteht im Browser (`src/ui/sound.js`).
+- Papier mit Licht von links oben und feiner Körnung (`public/grain.svg`). Striche bestehen aus zwei leicht versetzten Linien, so wechselt die Dicke wie bei Tinte. Ein Stift in der Farbe der Person fährt jeden neuen Strich entlang.
+- Form passend drehen: Passt sie mit vertauschten Achsen mindestens 10 % größer ins Feld, zeigt das Spiel sie so. Nur die Anzeige ändert sich, Strich-Nummern und Spielstand bleiben gleich. Beim Drehen des Handys wird neu entschieden.
+- Querformat bis 500 px Höhe: Namen, Status und Knöpfe stehen links, das Feld nutzt die volle Höhe.
+- Start: Ein kleines Feld spielt sich von selbst (`src/ui/demo.js`), bei „Weniger Bewegung“ steht es still.
+- Eingabefelder, Häkchen und Bildzeichen sind im Heftstil gezeichnet (`src/ui/icons.js`), ohne Emoji.
 - Rendering: SVG (bei 400 Kästchen rund 840 Striche, unkritisch).
 
 ## 3. Touch-Bedienung und Barrierefreiheit
@@ -337,3 +342,12 @@ Die Hefte führen die Strategie Schritt für Schritt ein. Jedes Heft beginnt mit
 - Stufe 4 hat eine eigene Schnittstelle `solve(state)`, die den besten Zug und das sichere Ergebnis liefert.
 - Der Formgenerator und die Formprüfung sind eigenständige Module.
 
+## 10. Vorschlag: Tagesaufgabe
+
+Nicht umgesetzt, nicht entschieden. Skizze für den Inhaber.
+
+- **Idee:** Jeden Tag eine Form, für alle gleich, allein gegen „Kettenkenner“ mit Standardregeln. Ziel: möglichst viele Kästchen.
+- **Ohne Server:** Form, Beginn und Zufall der KI entstehen aus dem Datum (`randomShape(24, Tag)`, `rng(Tag)`). Stufe 3 läuft mit fester Knotenzahl statt Zeitlimit, damit sie auf jedem Gerät gleich zieht.
+- **Anreiz:** Bestwert des Tages, Serie in Tagen, Ergebnis als Text zum Teilen. Ein ausgelassener Tag setzt die Serie zurück, mehr nicht: keine Erinnerungen, keine Käufe.
+- **Speicher:** neuer Schlüssel `kk.v1.daily` mit `{ day, best, streak }`.
+- **Aufwand:** klein bis mittel. Vorher zu klären: Datumsgrenze (Vorschlag: Mitternacht Ortszeit) und ob ein Versuch pro Tag zählt oder der beste.

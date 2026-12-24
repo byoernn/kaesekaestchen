@@ -37,7 +37,7 @@ try {
       await page.locator('button.btn.primary').tap();
     };
     const history = () => page.evaluate(() => JSON.parse(localStorage.getItem('kk.v1.local')).history.map((x) => x.move.e));
-    const confirmIfAsked = async () => { const b = page.locator('.actions .btn.primary:has-text("✓")'); if (await b.count()) await b.tap(); };
+    const confirmIfAsked = async () => { const b = page.locator('.actions .btn.primary:has(.icon)'); if (await b.count()) await b.tap(); };
 
     await newGame();
     await page.waitForSelector('svg.board .dot');
@@ -121,6 +121,32 @@ try {
       check(`${name}: leere Partie ohne Rückfrage`, await page.waitForSelector('svg.board .dot', { timeout: 2000 }).then(() => true, () => false));
     }
 
+    // Form passend drehen: Rechteck steht im Hochformat hoch, im Querformat breit; Tippen trifft weiter den richtigen Strich.
+    await page.evaluate(() => localStorage.removeItem('kk.v1.local'));
+    await page.reload();
+    await page.goto(`http://localhost:${PORT}/#/neu`);
+    await page.locator('button.chip').nth(2).tap();
+    while ((await page.locator('.seat input').count()) < 2) await page.locator('.seat').nth(1).locator('button.chip').first().tap();
+    await page.locator('.footer .btn.primary').tap();
+    await page.waitForSelector('svg.board .dot');
+    const view = await page.evaluate(async () => {
+      const { topology } = await import('/src/rules/topology.js');
+      const { flipped } = await import('/src/ui/board.js');
+      const svg = document.querySelector('svg.board');
+      const base = topology(JSON.parse(localStorage.getItem('kk.v1.local')).options.shape);
+      const tall = svg.viewBox.baseVal.height > svg.viewBox.baseVal.width;
+      const topo = tall === (base.h > base.w) ? base : flipped(base);
+      const i = topo.edges.findIndex((e) => e.boxes.length === 2);
+      const e = topo.edges[i];
+      const p = new DOMPoint((e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2).matrixTransform(svg.getScreenCTM());
+      const r = svg.getBoundingClientRect();
+      return { i, tall, x: p.x, y: p.y, w: r.width, h: r.height };
+    });
+    await page.touchscreen.tap(view.x, view.y);
+    await confirmIfAsked();
+    check(`${name}: Form passend gedreht, Tipp trifft`, view.tall === (view.h > view.w) && (await history()).at(-1) === view.i, JSON.stringify(view));
+    if (shots) { await page.waitForTimeout(130); await page.screenshot({ path: `${shots}/touch-${name}-rechteck.png` }); }
+
     // Neue Partie: „Los geht's“ ist ohne Scrollen sichtbar, Regeln sind eingeklappt.
     await page.reload();
     await page.goto(`http://localhost:${PORT}/#/neu`);
@@ -138,7 +164,7 @@ try {
     await page.goto(`http://localhost:${PORT}/#/`);
     await page.reload();
     await page.waitForSelector('#quick');
-    if (shots) await page.screenshot({ path: `${shots}/touch-${name}-start.png` });
+    if (shots) { await page.waitForTimeout(5000); await page.screenshot({ path: `${shots}/touch-${name}-start.png` }); }
     await page.locator('#quick').tap();
     check(`${name}: Sofort spielen`, await page.waitForSelector('svg.board .dot', { timeout: 2000 }).then(() => true, () => false));
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('kk.v1.local')).seats[1].kind === 'ai');

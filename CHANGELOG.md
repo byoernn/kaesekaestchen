@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.12.0 – 24.12.2026
+
+- Ein Stift in der Farbe der Person zeichnet jeden Strich. Tinte mit wechselnder Dicke, Papier mit Körnung und Licht.
+- Größeres Feld: Die Form dreht sich passend zum Bildschirm. Im Querformat stehen Namen, Status und Knöpfe links.
+- Start mit einem kleinen Feld, das sich von selbst spielt.
+- Codefeld, Häkchen und Bildzeichen im Heftstil gezeichnet, ohne Emoji. Der Knopf zum Zeichnen einer Form hat jetzt einen Namen für Screenreader.
+
 ## 0.11.0 – 24.12.2026
 
 - „Sofort spielen“ auf dem Start: ein Tipp bis zur Partie, Zufallsform gegen die zuletzt gewählte KI-Stufe. Läuft schon eine Partie, fragt das Spiel vorher.

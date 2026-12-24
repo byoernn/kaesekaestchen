@@ -151,6 +151,7 @@
   "new.sum.border": "Rand vorgezeichnet",
   "new.sum.noborder": "Rand frei",
   "new.sum.undo": "Rückgängig an",
+  "new.shape.draw": "Eigene Form zeichnen",
   "error.network": "Keine Verbindung zum Server.",
   "error.offline": "Keine Verbindung.",
   "error.not_found": "Diese Partie gibt es nicht (mehr).",

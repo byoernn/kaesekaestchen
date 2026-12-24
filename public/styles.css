@@ -22,6 +22,9 @@
   --card: #fffdf6;
   --accent: #1f4fb5;
   --focus: #e65100;
+  --light: rgba(255, 252, 240, 0.75);
+  --shade: rgba(120, 95, 50, 0.13);
+  --grain: 0.2;
   --hand: 'Patrick Hand', 'Comic Sans MS', 'Segoe Print', cursive;
 }
 @media (prefers-color-scheme: dark) {
@@ -35,6 +38,9 @@
     --dot: #e8efe6;
     --card: #2b3a34;
     --accent: #8fb4ff;
+    --light: rgba(255, 255, 255, 0.06);
+    --shade: rgba(0, 0, 0, 0.28);
+    --grain: 0.16;
     --focus: #ffb74d;
   }
 }
@@ -49,6 +55,9 @@
   --card: #2b3a34;
   --accent: #8fb4ff;
   --focus: #ffb74d;
+  --light: rgba(255, 255, 255, 0.06);
+  --shade: rgba(0, 0, 0, 0.28);
+  --grain: 0.16;
 }
 
 * { box-sizing: border-box; }
@@ -65,6 +74,11 @@ body {
   line-height: 1.3;
   -webkit-tap-highlight-color: transparent;
 }
+/* Papier: Licht von links oben, dazu feine Körnung über allem */
+body::before, body::after { content: ''; position: fixed; inset: 0; pointer-events: none; }
+body::before { z-index: -1; background: radial-gradient(120% 90% at 20% 5%, var(--light), transparent 55%), radial-gradient(140% 120% at 30% 20%, transparent 55%, var(--shade)); }
+body::after { z-index: 60; background: url('grain.svg'); opacity: var(--grain); }
+.icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 main { min-height: 100%; display: flex; flex-direction: column; }
 h1, h2 { font-weight: 400; margin: 0 0 12px; }
 h1 { font-size: 44px; }
@@ -121,7 +135,12 @@ button, input, select { font: inherit; color: inherit; }
   border: none; border-bottom: 2px solid var(--ink); background: transparent; font-size: 22px;
 }
 .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
-.toggle input { width: 24px; height: 24px; accent-color: var(--accent); }
+.toggle input {
+  appearance: none; flex: none; width: 26px; height: 26px; margin: 0; cursor: pointer;
+  border: 2px solid var(--ink); border-radius: 6px 4px 7px 4px / 4px 7px 4px 6px; background: transparent;
+}
+.toggle input:checked { background-color: var(--accent); }
+.toggle input:checked::before { content: ''; display: block; width: 8px; height: 15px; margin: 0 0 0 7px; border: solid var(--paper); border-width: 0 3px 3px 0; border-radius: 2px; transform: rotate(40deg); }
 
 /* Neue Partie: eingeklappte Regeln, Startknopf immer sichtbar */
 details > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 44px; cursor: pointer; font-size: 24px; list-style: none; }
@@ -155,13 +174,18 @@ details[open] > summary::before { content: '▾'; }
 .player.out { opacity: 0.45; text-decoration: line-through; }
 .player b { font-weight: 400; font-size: 20px; line-height: 1.2; min-width: 1.6em; padding: 0 6px; text-align: center; border-radius: 9px 7px 10px 6px; border: 1.5px solid currentColor; }
 .status { text-align: center; font-size: 24px; padding: 2px 12px; min-height: 34px; }
-.board-wrap { flex: 1; position: relative; min-height: 240px; background: var(--paper); border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
+.board-wrap { flex: 1; position: relative; min-height: 240px; border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
+body:has(.game) { background-image: none; } /* in der Partie zeichnet das Feld sein eigenes Karo */
 svg.board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; outline: none; }
 svg.board .grid-line { stroke: var(--grid); stroke-width: 0.02; }
 svg.board .margin { stroke: var(--margin); stroke-width: 0.04; }
 svg.board .pencil { fill: none; stroke: var(--pencil); stroke-width: 0.035; stroke-dasharray: 0.12 0.06; }
 svg.board .dot { fill: var(--dot); }
 svg.board .stroke { fill: none; stroke-width: 0.11; stroke-linecap: round; }
+svg.board .ink { stroke-width: 0.085; }
+svg.board .ink.thin { stroke-width: 0.06; }
+svg.board .pen .barrel { stroke: var(--ink); stroke-width: 0.03; stroke-linejoin: round; }
+svg.board .pen .tip { fill: var(--card); stroke: var(--ink); stroke-width: 0.03; stroke-linejoin: round; }
 svg.board.has-border .pencil { display: none; }
 svg.board .stroke.border { stroke: var(--ink); opacity: 0.85; stroke-linejoin: round; }
 svg.board .stroke.fresh { stroke-dasharray: 1.2; stroke-dashoffset: 1.2; animation: draw 0.26s cubic-bezier(0.3, 0.1, 0.4, 1) both; }
@@ -181,11 +205,11 @@ svg.board .fx { pointer-events: none; }
 svg.board .chain { font-family: var(--hand); text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 0.12; animation: chain 0.9s ease-out both; }
 @keyframes chain { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; transform: scale(1.15); } 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-0.7px); } }
 .bump { animation: bump 0.4s ease-out both; }
-@keyframes bump { 35% { transform: scale(1.5) rotate(-6deg); } }
+@keyframes bump { 35% { transform: scale(1.25) rotate(-6deg); } }
 .result h2 { margin: 0; font-size: 36px; text-align: center; }
 .result.win h2 { border: 3px solid currentColor; border-radius: 12px 9px 13px 8px / 9px 13px 8px 12px; padding: 6px 12px; animation: stamp 0.4s cubic-bezier(0.2, 1.4, 0.5, 1) both; }
 @keyframes stamp { from { opacity: 0; transform: scale(2) rotate(6deg); } to { transform: rotate(-3deg); } }
-.actions { display: flex; gap: 8px; justify-content: center; padding: 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
+.actions { min-height: 64px; display: flex; gap: 8px; justify-content: center; padding: 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
 
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--paper) 55%, transparent); z-index: 10; }
 .overlay .card { width: 100%; max-width: 420px; max-height: 90dvh; overflow: auto; }
@@ -220,4 +244,30 @@ svg.board .chain { font-family: var(--hand); text-anchor: middle; dominant-basel
 .toast.show { opacity: 1; }
 .ach { opacity: 0.55; }
 .ach.got { opacity: 1; }
-.code-input { width: 7em; text-transform: uppercase; letter-spacing: 0.15em; }
+.code-input {
+  flex: 1; min-width: 6.5em; width: 0; min-height: 48px; padding: 4px 10px; text-transform: uppercase; letter-spacing: 0.15em; font-size: 22px;
+  border: none; border-bottom: 2px solid var(--ink); border-radius: 0; background: transparent;
+}
+.code-input::placeholder, .seat input::placeholder { color: var(--muted); opacity: 0.8; }
+.card input[readonly], .card .stack > input { width: 100%; min-height: 44px; padding: 4px 10px; border: none; border-bottom: 2px solid var(--ink); background: transparent; }
+
+/* Start: Knöpfe oben, darunter spielt sich ein kleines Feld von selbst */
+.page.start { flex: 1; display: flex; flex-direction: column; padding-bottom: 16px; }
+.page.start .btn { width: auto; }
+.demo { position: relative; flex: 1; min-height: 220px; margin-top: 12px; }
+.demo svg { pointer-events: none; }
+.demo .paper { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .page.start { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; max-width: 900px; align-content: start; }
+  .page.start .title { grid-column: 1; margin: 0 0 8px; }
+  .page.start .stack { grid-column: 1; }
+  .demo { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 16px; height: calc(100dvh - 48px); min-height: 0; margin: 0; }
+  .page.start .account, #name-error { grid-column: 1 / -1; }
+  /* Partie quer: Leiste links, das Feld bekommt die volle Höhe */
+  .game { display: grid; grid-template-columns: 190px 1fr; grid-template-rows: auto auto auto 1fr auto; height: 100dvh; min-height: 0; }
+  .game > .board-wrap { grid-column: 2; grid-row: 1 / -1; min-height: 0; border: 0; border-left: 1px solid var(--grid); }
+  .game > .bar { padding-left: max(12px, env(safe-area-inset-left)); align-items: flex-start; }
+  .game .players { flex-direction: column; align-items: flex-start; flex: 1 1 100%; order: 2; max-height: 40dvh; overflow: auto; }
+  .game .status { font-size: 20px; text-align: left; }
+  .game .actions { grid-row: 5; min-height: 0; padding-left: max(12px, env(safe-area-inset-left)); }
+}

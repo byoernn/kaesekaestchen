@@ -11,6 +11,8 @@ import { TEMPLATE_IDS, templateShape, randomShape, targetBoxes } from '../shapes
 import { createBoard } from './board.js';
 import { store } from './store.js';
 import { createSound } from './sound.js';
+import { icon } from './icons.js';
+import { startDemo } from './demo.js';
 import { cleanName, initialOf } from './names.js';
 import { emptyStats, newTrack, trackMove, finish, progressFile, ACHIEVEMENTS } from './progress.js';
 import { topology } from '../rules/topology.js';
@@ -151,8 +153,11 @@ async function loadLang(code) {
 function screenStart() {
   const saved = loadRoom();
   const running = saved && !saved.result;
+  const demo = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  demo.setAttribute('class', 'board');
+  demo.setAttribute('aria-hidden', 'true');
   app.replaceChildren(
-    h('div', { class: 'page' },
+    h('div', { class: 'page start' },
       h('div', { class: 'title' }, h('h1', {}, t('app.title')), h('p', { class: 'muted' }, t('app.tagline'))),
       h('div', { class: 'stack' },
         running && h('a', { class: 'btn primary', href: '#/spiel' }, t('start.continue')),
@@ -163,11 +168,13 @@ function screenStart() {
         h('a', { class: 'btn', href: '#/regeln' }, t('start.rules')),
         h('a', { class: 'btn', href: '#/info' }, t('start.info')),
       ),
+      h('div', { class: 'demo' }, demo),
       accountRow(),
       h('p', { class: 'muted', id: 'name-error', role: 'alert' }),
       h('div', { id: 'new-overlay' }),
     ),
   );
+  startDemo(demo, { colors: [colorOf(0), colorOf(1)], calm: calm.matches });
 }
 
 /** „Sofort spielen“: Zufallsform gegen eine KI mit Standardregeln, Stufe wie zuletzt gewählt. */
@@ -427,12 +434,12 @@ function screenNew() {
           chip(t('new.shape.random'), d.source === 'random', () => { d.source = 'random'; rerender(); }),
           ...TEMPLATE_IDS.map((id) => chip(t(`template.${id}`), d.source === 'template' && d.template === id, () => { d.source = 'template'; d.template = id; rerender(); })),
           ...customShapes.map((s, i) => chip(s.name, d.source === 'custom' && d.customIndex === i, () => { d.source = 'custom'; d.custom = s.shape; d.customIndex = i; rerender(); })),
-          h('a', { class: 'chip', href: '#/form' }, '✎'),
+          h('a', { class: 'chip', href: '#/form', 'aria-label': t('new.shape.draw') }, icon('pen')),
         ),
         shape && previewSvg(shape),
         h('div', { class: 'row spread' },
           h('span', { class: 'muted' }, error ? t(`error.${error}`) : t('new.boxes', { count: shapeCells(shape).length })),
-          d.source === 'random' && h('button', { class: 'btn small', type: 'button', onclick: () => { d.seed = Math.floor(Math.random() * 1e9); rerender(); } }, '🎲 ' + t('new.shape.reroll')),
+          d.source === 'random' && h('button', { class: 'btn small', type: 'button', onclick: () => { d.seed = Math.floor(Math.random() * 1e9); rerender(); } }, icon('dice'), t('new.shape.reroll')),
         ),
         d.source !== 'custom' && h('div', { class: 'row' },
           h('span', {}, t('new.size') + ':'),
@@ -787,8 +794,8 @@ function screenGame(remote) {
     const human = !r.result && isHuman(st().turn);
     actions.replaceChildren(...[
       human && !st().zugzwang && h('button', { class: 'btn', type: 'button', onclick: () => confirmDialog(t('game.pass.confirm'), () => r.move(st().turn, { pass: true })) }, t('game.pass')),
-      human && board.confirmMode && h('button', { class: 'btn primary', type: 'button', disabled: board.selection < 0, onclick: () => board.confirmSelection() }, '✓ ' + t('game.confirm')),
-      st().undo && h('button', { class: 'btn', type: 'button', disabled: !r.canUndo(), onclick: () => r.undo() }, '↶ ' + t('game.undo')),
+      human && board.confirmMode && h('button', { class: 'btn primary', type: 'button', disabled: board.selection < 0, onclick: () => board.confirmSelection() }, icon('check'), t('game.confirm')),
+      st().undo && h('button', { class: 'btn', type: 'button', disabled: !r.canUndo(), onclick: () => r.undo() }, icon('undo'), t('game.undo')),
       r.result && h('button', { class: 'btn primary', type: 'button', onclick: showResult }, t('result.title')),
     ].filter(Boolean));
   }
@@ -927,8 +934,8 @@ function screenGame(remote) {
     h('div', { class: 'game' },
       h('div', { class: 'bar' },
         players,
-        online && r.mine.length > 0 && h('button', { class: 'btn small', type: 'button', 'aria-label': t('reaction.title'), onclick: reactions }, '☺'),
-        h('button', { class: 'btn small', type: 'button', 'aria-label': t('game.menu'), onclick: menu }, '☰'),
+        online && r.mine.length > 0 && h('button', { class: 'btn small', type: 'button', 'aria-label': t('reaction.title'), onclick: reactions }, icon('smile')),
+        h('button', { class: 'btn small', type: 'button', 'aria-label': t('game.menu'), onclick: menu }, icon('menu')),
       ),
       status,
       toast,

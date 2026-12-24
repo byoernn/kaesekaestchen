@@ -50,7 +50,7 @@ try {
       if (p.wait) { await page.waitForTimeout(150); continue; }
       await page.mouse.click(p.x, p.y);
       await page.waitForTimeout(30);
-      if (await page.locator('.actions .btn.primary:has-text("✓")').count()) await page.click('.actions .btn.primary');
+      if (await page.locator('.actions .btn.primary:has(.icon)').count()) await page.click('.actions .btn.primary');
       if (guard === 12 && shots) await page.screenshot({ path: `${shots}/${name}-mitte.png` });
     }
     // Das Ergebnis erscheint erst nach dem Schlussmoment auf dem Feld.
