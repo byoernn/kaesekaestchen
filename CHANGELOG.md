@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.9.0 – 24.12.2026
+
+- KI „Kettenkenner“ (Stufe 3) beherrscht Ringe: Sie teilt die letzten vier Kästchen in der Mitte und behält so die Kontrolle. Mit vorgezeichnetem Rand, dem Standard, gewinnt sie jetzt 79 % statt 46 % gegen „Sammler“ (2000 bzw. 1000 Partien, 24 Kästchen), ohne Rand 88 % statt 77 %. „Rechenmeister“ bleibt mit 80 % vor ihr.
+- Stärketest `npm run strength` prüft jedes Paar mit und ohne vorgezeichneten Rand und verteilt die Partien auf mehrere Threads.
+
 ## 0.8.2 – 23.12.2026
 
 - Wischen von Punkt zu Punkt: Die Richtung ab dem Startpunkt bestimmt den Strich. Vorher gewann am Zielpunkt oft ein Nachbarstrich. Liegt dort schon ein Strich oder ist die Richtung zu schräg, setzt das Wischen nichts.

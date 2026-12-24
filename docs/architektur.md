@@ -95,7 +95,7 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 | K13 | 22.12.2026 | Online lokal über Miniflare im Entwicklungs-Server (`/api/*` und WebSocket weitergeleitet) | Online-Tests ohne Cloudflare-Konto und ohne Deploy |
 | K14 | 22.12.2026 | KI in Workers: Knoten-Obergrenze statt Zeitbudget (tiefe Suche 3000, Paritätssuche 40 Knoten pro ms Budget) | `Date.now()` steht in Workers während einer Rechnung still. Ohne Grenze könnte ein KI-Zug das CPU-Limit sprengen. |
 | K10 | 22.12.2026 | KI-Stufe 4: exakte Suche mit Beschneidung (nur Schließen oder Doppelkreuz, wenn schließbar) und exaktem Ketten-Blatt | Prüfung gegen die volle exakte Suche: in allen Testständen gleicher Wert; bis 34 freie Striche unter 300 ms |
-| K11 | 22.12.2026 | Stärketest als Werkzeug (`npm run strength`), in `npm test` nur die Kurzfassung | 600 Partien dauern rund 5 Minuten |
+| K11 | 22.12.2026 | Stärketest als Werkzeug (`npm run strength`), in `npm test` nur die Kurzfassung | Stufe 4 rechnet bis zu 300 ms je Zug; die 1200 Partien laufen auf mehreren Threads |
 | K19 | 22.12.2026 | Diagnose nur über den Kern (`createDiag`), ohne eigene Erfassung im Spiel | Gleiche Schwärzung und gleiches Format wie alle TrueGames-Spiele |
 | K5 | 22.12.2026 | Rätsel „Gewinne von hier aus“ als erstes Feature nach Version 1 | Wunsch des Inhabers |
 

@@ -65,6 +65,23 @@ test('Stufe 3 erkennt das Doppelkreuz: Kette geöffnet, eine zweite Kette lohnt 
   assert.equal(choose(s, 1, 2, { rng: rng(1) }).e, at(3, 0), 'Stufe 2 nimmt alles');
 });
 
+test('Stufe 3 teilt die letzten vier Kästchen eines Rings, wenn ein größerer Ring wartet', () => {
+  // Ein Ring aus 4 und einer aus 6 Kästchen, verbunden über das schon vergebene Kästchen (2,0). Mit Rand sind beide Ringe.
+  const cells = [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [3, 0], [4, 0], [5, 0], [3, 1], [4, 1], [5, 1]];
+  let s = createGame({ shape: shapeFromCells(cells), players: 2, first: 0, border: true });
+  const { topo } = classify(s);
+  const link = topo.boxes.findIndex((b) => b.x === 2);
+  const middle = topo.edges.findIndex((e) => e.x1 === 4 && e.x2 === 5 && e.y1 === 1 && e.y2 === 1);
+  s = { ...s, edges: s.edges.map((o, i) => (topo.boxes[link].edges.includes(i) || i === middle ? 0 : o)), boxes: s.boxes.map((o, i) => (i === link ? 0 : o)) };
+  const inner = freeEdges(s).filter((e) => topo.edges[e].x1 <= 2 && topo.edges[e].x2 <= 2);
+  assert.equal(inner.length, 4);
+  s = applyMove(s, 0, { e: inner[0] }).state;
+  const m = choose(s, 1, 3, { rng: rng(1) });
+  const exact = exactValues(s, 1, 20);
+  assert.equal(classify(s).closing.includes(m.e), false, 'nimmt nicht, sondern teilt in der Mitte');
+  assert.equal(exact.find((x) => x.move.e === m.e).value, Math.max(...exact.map((x) => x.value)));
+});
+
 test('300 ms pro Zug auch auf 400 Kästchen (alle Stufen)', () => {
   const shape = templateShape('square', 400);
   for (const level of [1, 2, 3, 4]) {
@@ -87,11 +104,11 @@ test('300 ms pro Zug auch auf 400 Kästchen (alle Stufen)', () => {
   }
 });
 
-test('Stärke Stufe 3 gegen 2 (Kurzfassung des Stärketests)', () => {
+for (const border of [true, false]) test(`Stärke Stufe 3 gegen 2 ${border ? 'mit' : 'ohne'} Rand (Kurzfassung des Stärketests)`, () => {
   let wins = 0;
-  const N = 60;
+  const N = 300;
   for (let g = 0; g < N; g++) {
-    let s = createGame({ shape: randomShape(24, 5000 + g), players: 2, first: g % 2 });
+    let s = createGame({ shape: randomShape(24, 5000 + g), players: 2, first: g % 2, border });
     const r = rng(g + 1);
     while (!result(s)) s = applyMove(s, s.turn, choose(s, s.turn, s.turn === 0 ? 3 : 2, { rng: r })).state;
     const sc = scores(s);

@@ -15,14 +15,15 @@ function setSides(state, topo, b) {
  * Zerlegt eine Stellung ohne sichere und ohne schließende Striche in Ketten und Ringe.
  * Liefert { chains: [{ n, open }], loops: [{ n, open }] } oder null, wenn Abzweigungen vorkommen.
  * open = der Strich, mit dem man die Komponente am günstigsten öffnet.
+ * approx: Abzweigungen zerlegen statt aufgeben; jeder Arm zählt dann als Kette (Näherung, open = -1).
  */
-export function decompose(state, topo) {
+export function decompose(state, topo, approx = false) {
   const free = new Set();
   for (let e = 0; e < state.edges.length; e++) if (state.edges[e] === FREE) free.add(e);
   const boxes = [];
   for (let b = 0; b < topo.boxes.length; b++) {
     if (state.boxes[b] !== FREE) continue;
-    if (setSides(state, topo, b) !== 2) return null;
+    if (!approx && setSides(state, topo, b) !== 2) return null;
     boxes.push(b);
   }
   const seen = new Set();
@@ -45,6 +46,11 @@ export function decompose(state, topo) {
         }
       }
     }
+    const junctions = comp.filter((b) => setSides(state, topo, b) < 2);
+    if (junctions.length) {
+      for (const n of arms(state, topo, comp, junctions.length)) chains.push({ n, open: -1 });
+      continue;
+    }
     const ground = [...edges].filter((e) => topo.edges[e].boxes.filter((x) => state.boxes[x] === FREE).length === 1);
     const n = comp.length;
     if (ground.length === 0) {
@@ -58,6 +64,29 @@ export function decompose(state, topo) {
     }
   }
   return { chains, loops };
+}
+
+/** Arme zwischen den Abzweigungen einer Komponente, der längste bekommt die Abzweig-Kästchen dazu. */
+function arms(state, topo, comp, junctions) {
+  const left = new Set(comp.filter((b) => setSides(state, topo, b) >= 2));
+  const out = [];
+  while (left.size) {
+    const stack = [left.values().next().value];
+    left.delete(stack[0]);
+    let n = 0;
+    while (stack.length) {
+      const b = stack.pop();
+      n++;
+      for (const e of topo.boxes[b].edges) {
+        if (state.edges[e] !== FREE) continue;
+        for (const nb of topo.edges[e].boxes) if (left.delete(nb)) stack.push(nb);
+      }
+    }
+    out.push(n);
+  }
+  out.sort((p, q) => q - p);
+  out[0] = (out[0] ?? 0) + junctions;
+  return out;
 }
 
 const memo = new Map();
@@ -120,16 +149,49 @@ function captureAll(state, seat) {
   }
 }
 
-/** Ist der Schließ-Strich e der Anfang eines Zweierstücks? Liefert den Doppelkreuz-Strich oder -1. */
-function dominoEdge(state, topo, e) {
-  const across = topo.edges[e].boxes.filter((b) => state.boxes[b] === FREE && setSides(state, topo, b) === 2);
-  if (across.length !== 1) return -1;
-  const b2 = across[0];
-  const e2 = topo.boxes[b2].edges.find((x) => x !== e && state.edges[x] === FREE);
-  if (e2 === undefined) return -1;
-  const beyond = topo.edges[e2].boxes.filter((b) => b !== b2 && state.boxes[b] === FREE);
-  if (beyond.some((b) => setSides(state, topo, b) >= 2)) return -1; // Kette geht weiter
-  return e2;
+/**
+ * Angefangene Stücke: Kästchen, die man jetzt der Reihe nach schließen kann. Jedes beginnt an einem Kästchen mit
+ * drei Seiten. Liefert [{ n, edges, closed }]; edges in Schließ-Reihenfolge. closed: beide Enden sind schließbar,
+ * so sieht ein geöffneter Ring aus.
+ */
+export function openStrings(state, topo) {
+  const seen = new Set();
+  const out = [];
+  for (let start = 0; start < topo.boxes.length; start++) {
+    if (seen.has(start) || state.boxes[start] !== FREE || setSides(state, topo, start) !== 3) continue;
+    const edges = [];
+    let b = start, from = -1, n = 0, closed = false;
+    for (;;) {
+      seen.add(b);
+      n++;
+      const e = topo.boxes[b].edges.find((x) => x !== from && state.edges[x] === FREE);
+      if (e === undefined) { closed = true; break; }
+      edges.push(e);
+      const next = topo.edges[e].boxes.find((x) => x !== b && state.boxes[x] === FREE);
+      if (next === undefined || seen.has(next) || setSides(state, topo, next) < 2) break; // Rand oder Abzweigung
+      b = next;
+      from = e;
+    }
+    out.push({ n, edges, closed });
+  }
+  return out;
+}
+
+/**
+ * Strich, der die Kontrolle abgibt statt alles zu nehmen, oder -1: bei einer Kette die letzten zwei Kästchen als
+ * Zweierstück liegen lassen, bei einem Ring die letzten vier in der Mitte teilen.
+ */
+function handout(str) {
+  return (str.closed ? str.n === 4 : str.n === 2) ? str.edges[1] : -1;
+}
+
+/** Geschätzter Wert für die Person am Zug, wenn kein Kästchen schließbar ist. null: nicht bewertbar. */
+function restValue(state, topo, opts) {
+  const c = classify(state);
+  if (c.safe.length) return c.safe.length <= opts.maxSafe ? paritySearch(state, topo, opts)?.value ?? null : null;
+  if (!c.giving.length) return 0;
+  const dec = decompose(state, topo) ?? decompose(state, topo, true);
+  return loonyValue(dec.chains.map((x) => x.n), dec.loops.map((x) => x.n));
 }
 
 export function chooseChains(state, seat, { rng, budgetMs = 300, maxNodes = Infinity, classified, maxSafe = 10 }) {
@@ -137,18 +199,24 @@ export function chooseChains(state, seat, { rng, budgetMs = 300, maxNodes = Infi
   const canPass = !state.zugzwang;
 
   if (closing.length) {
-    const plain = closing.filter((e) => dominoEdge(state, topo, e) < 0);
-    if (plain.length) return { e: pick(plain, rng) };
-    const after = captureAll(state, seat);
-    if (classify(after.state).safe.length) return { e: closing[0] };
-    const dec = decompose(after.state, topo);
-    if (!dec || closing.length !== 1) return { e: closing[0] };
-    const rest = loonyValue(dec.chains.map((c) => c.n), dec.loops.map((l) => l.n));
-    const L = after.boxes;
-    const takeAll = L + rest;
-    const doubleDeal = L - 4 - rest;
-    if (doubleDeal > takeAll || (canPass && doubleDeal >= takeAll)) return { e: dominoEdge(state, topo, closing[0]) };
-    return { e: closing[0] };
+    const strings = openStrings(state, topo);
+    const plain = strings.filter((x) => handout(x) < 0);
+    if (plain.length) return { e: pick(plain, rng).edges[0] };
+    // Nur ein Stück darf für den Kontrollzug übrig bleiben, am liebsten das billigste.
+    strings.sort((x, y) => x.n - y.n);
+    if (strings.length > 1) return { e: strings.at(-1).edges[0] };
+    const e = handout(strings[0]);
+    const all = captureAll(state, seat);
+    const given = applyMove(state, seat, { e }).state;
+    const theirs = captureAll(given, given.turn);
+    const opts = { budgetMs: budgetMs / 2, maxNodes: maxNodes / 2, maxSafe, rng };
+    const rest = restValue(all.state, topo, opts);
+    const restGiven = rest === null ? null : restValue(theirs.state, topo, opts);
+    if (restGiven === null) return { e: strings[0].edges[0] };
+    const takeAll = all.boxes + rest;
+    const control = -(theirs.boxes + restGiven);
+    if (control > takeAll || (canPass && control >= takeAll)) return { e };
+    return { e: strings[0].edges[0] };
   }
 
   if (safe.length) {

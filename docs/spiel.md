@@ -128,7 +128,7 @@ Die KI ist in jeder Partie verfügbar, lokal und online, als beliebig viele Sitz
 | --- | --- | --- | --- |
 | 1 | Kritzler | Setzt keine dritte Seite, solange es sichere Striche gibt; schließt Kästchen nur zu 50 % | ohne sichere Striche zu 50 % |
 | 2 | Sammler | Wie 1, nimmt aber jedes schließbare Kästchen; muss sie öffnen, gibt sie die kürzeste Kette ab | immer, wenn kein sicherer Strich übrig ist |
-| 3 | Kettenkenner | Erkennt Ketten und Ringe, spielt das Doppelkreuz, wenn es sich lohnt, kämpft per Paritätsregel um die Kontrolle | liegt sie vorn, setzt sie aus; liegt sie hinten, öffnet sie die günstigste Kette |
+| 3 | Kettenkenner | Erkennt Ketten und Ringe, spielt den Kontrollzug, wenn er sich lohnt (bei Ketten zwei, bei Ringen vier Kästchen liegen lassen), kämpft per Paritätsregel um die Kontrolle | liegt sie vorn, setzt sie aus; liegt sie hinten, öffnet sie die günstigste Kette |
 | 4 | Rechenmeister | Wie 3; exakte Suche (Alpha-Beta, Transpositionstabelle): zu zweit mit Zugzwang bis 34 freie Striche, sonst bis 14 (zu zweit) bzw. 10 (mehr Personen) | normaler Zug in der Suche |
 
 - **Mit Zugzwang** gibt es kein Aussetzen. Dann gilt das klassische Ketten-Endspiel: Irgendwer muss eine Kette öffnen, und Stufe 3 und 4 kämpfen per Doppelkreuz und Paritätsregel um die Kontrolle.
@@ -136,7 +136,8 @@ Die KI ist in jeder Partie verfügbar, lokal und online, als beliebig viele Sitz
 - **Online:** Die KI rechnet im Durable Object der Partie. Laut Cloudflare darf ein Durable Object nach jeder eingehenden Nachricht bis zu 30 s CPU-Zeit nutzen, auch im Free-Plan; ein KI-Zug braucht höchstens 300 ms. Die KI zieht also auch, wenn niemand verbunden ist, und niemand kann KI-Züge fälschen.
 - **Menschlich wirken:** 0,4–0,8 s Bedenkzeit, Kettenkästchen einzeln gezeichnet; Stufe 1 und 2 machen gelegentlich absichtlich schwächere sichere Züge.
 - **Fortschritt:** höchste besiegte Stufe; zählt nur, wenn ein Mensch allein gegen mindestens eine KI spielt und Rückgängig aus ist.
-- **Stärketest:** Jede Stufe spielt 200 Partien gegen die nächstniedrigere (Zufallsformen mit 24 Kästchen, abwechselnder Beginn); erwartet mindestens 70 % Siege.
+- **Mit vorgezeichnetem Rand** (Standard) entstehen fast nur Ringe, auch mit Abzweigungen. Abzweigungen bewertet Stufe 3 näherungsweise: Jeder Arm zählt als Kette.
+- **Stärketest:** Jede Stufe spielt 200 Partien gegen die nächstniedrigere, je einmal mit und ohne vorgezeichneten Rand (Zufallsformen mit 24 Kästchen, abwechselnder Beginn); erwartet je Paar mindestens 70 % Siege.
 
 ## 5. Online-Partien
 
