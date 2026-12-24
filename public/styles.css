@@ -141,7 +141,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 .player.turn { border-color: currentColor; background: var(--card); }
 .player.out { opacity: 0.45; text-decoration: line-through; }
-.player b { font-weight: 400; font-size: 22px; }
+.player b { font-weight: 400; font-size: 20px; line-height: 1.2; min-width: 1.6em; padding: 0 6px; text-align: center; border-radius: 9px 7px 10px 6px; border: 1.5px solid currentColor; }
 .status { text-align: center; font-size: 24px; padding: 2px 12px; min-height: 34px; }
 .board-wrap { flex: 1; position: relative; min-height: 240px; background: var(--paper); border-top: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
 svg.board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; outline: none; }
@@ -152,11 +152,27 @@ svg.board .dot { fill: var(--dot); }
 svg.board .stroke { fill: none; stroke-width: 0.11; stroke-linecap: round; }
 svg.board.has-border .pencil { display: none; }
 svg.board .stroke.border { stroke: var(--ink); opacity: 0.85; stroke-linejoin: round; }
-svg.board .stroke.fresh { stroke-dasharray: 1.2; stroke-dashoffset: 1.2; animation: draw 0.22s ease-out forwards; }
+svg.board .stroke.fresh { stroke-dasharray: 1.2; stroke-dashoffset: 1.2; animation: draw 0.26s cubic-bezier(0.3, 0.1, 0.4, 1) both; }
 svg.board .stroke.ghost { opacity: 0.55; stroke-width: 0.16; }
 svg.board .stroke.cursor { opacity: 0.8; stroke-dasharray: 0.12 0.1; stroke-width: 0.13; }
 svg.board .letter { font-family: var(--hand); font-size: 0.62px; text-anchor: middle; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
+/* Kästchen: Schraffur in Zügen von links oben nach rechts unten, am Ende hüpfen die Kästchen der Siegerin oder des Siegers */
+svg.board .boxes g { transform-box: fill-box; transform-origin: center; }
+svg.board .fill { animation: fill 0.42s steps(9) both; }
+@keyframes fill { from { clip-path: polygon(0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 200% 0, 0 200%); } }
+svg.board .cheer { animation: cheer 0.45s ease-out both; }
+@keyframes cheer { 40% { transform: scale(1.22) rotate(-4deg); } }
+svg.board .fade { animation: fade 1.5s ease-in-out both; }
+@keyframes fade { 25%, 75% { opacity: 0.3; } }
+svg.board .fx { pointer-events: none; }
+svg.board .chain { font-family: var(--hand); text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 0.12; animation: chain 0.9s ease-out both; }
+@keyframes chain { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; transform: scale(1.15); } 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-0.7px); } }
+.bump { animation: bump 0.4s ease-out both; }
+@keyframes bump { 35% { transform: scale(1.5) rotate(-6deg); } }
+.result h2 { margin: 0; font-size: 36px; text-align: center; }
+.result.win h2 { border: 3px solid currentColor; border-radius: 12px 9px 13px 8px / 9px 13px 8px 12px; padding: 6px 12px; animation: stamp 0.4s cubic-bezier(0.2, 1.4, 0.5, 1) both; }
+@keyframes stamp { from { opacity: 0; transform: scale(2) rotate(6deg); } to { transform: rotate(-3deg); } }
 .actions { display: flex; gap: 8px; justify-content: center; padding: 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
 
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--paper) 55%, transparent); z-index: 10; }
@@ -171,6 +187,10 @@ svg.board .letter { font-family: var(--hand); font-size: 0.62px; text-anchor: mi
 @media (prefers-reduced-motion: reduce) {
   svg.board .stroke.fresh { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
   .btn:active { transform: none; }
+  svg.board .fill, svg.board .cheer, .bump { animation: none; }
+  svg.board .chain { animation-name: still; }
+  @keyframes still { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+  .result.win h2 { animation: none; transform: rotate(-3deg); }
 }
 @media (max-width: 420px) {
   h1 { font-size: 36px; }

@@ -112,6 +112,8 @@ function distToSegment(px, py, e) {
  * @param {(state:object)=>void} [opt.onSelect] Auswahl geändert (für „Zug bestätigen“)
  */
 // Wischen von Punkt zu Punkt, Maße in Strichlängen.
+const DRAW_MS = 260; // Dauer der Animationen wie in styles.css
+const FILL_MS = 420;
 const SWIPE_GRAB = 0.4; // so nah muss ein Wischen an einem Punkt beginnen
 const SWIPE_MIN = 0.4; // ab diesem Weg entscheidet die Richtung
 
@@ -157,6 +159,7 @@ export function createBoard(svg, opt) {
   const edgeLayer = el('g', { class: 'edges' }, svg);
   const previewLayer = el('g', { class: 'preview' }, svg);
   const dotLayer = el('g', { class: 'dots' }, svg);
+  const fxLayer = el('g', { class: 'fx' }, svg);
 
   function setView(v) {
     view = v;
@@ -212,14 +215,18 @@ export function createBoard(svg, opt) {
     boxLayer.replaceChildren();
     edgeLayer.replaceChildren();
     previewLayer.replaceChildren();
+    let nth = 0;
     state.boxes.forEach((owner, i) => {
       if (owner === FREE) return;
       const b = topo.boxes[i];
+      const g = el('g', {}, boxLayer);
+      if (freshBoxes.has(i)) animateSince(g, 'fill', freshBoxes.get(i), FILL_MS);
+      if (cheer) animateSince(g, cheer.seats.includes(owner) ? 'cheer' : 'fade', cheer.t + (cheer.seats.includes(owner) ? nth++ * cheer.step : 0));
       if (marking === 'letter') {
-        const tx = el('text', { x: b.x + 0.5, y: b.y + 0.68, class: 'letter', fill: colors[owner] }, boxLayer);
+        const tx = el('text', { x: b.x + 0.5, y: b.y + 0.68, class: 'letter', fill: colors[owner] }, g);
         tx.textContent = initials[owner] || '?';
       } else {
-        el('rect', { x: b.x + 0.1, y: b.y + 0.1, width: 0.8, height: 0.8, fill: `url(#kk-hatch-${owner})`, class: 'hatch' }, boxLayer);
+        el('rect', { x: b.x + 0.1, y: b.y + 0.1, width: 0.8, height: 0.8, fill: `url(#kk-hatch-${owner})`, class: 'hatch' }, g);
       }
     });
     svg.classList.toggle('has-border', state.edges.includes(BORDER));
@@ -230,7 +237,7 @@ export function createBoard(svg, opt) {
       if (owner === FREE) return;
       if (owner === BORDER) return; // als durchgehende Linie gezeichnet, siehe unten
       const p = el('path', { d: strokePath(topo.edges[i], i), class: 'stroke', stroke: colors[owner] }, edgeLayer);
-      if (i === lastDrawn) { p.classList.add('fresh'); lastDrawn = -1; }
+      if (i === fresh?.i) animateSince(p, 'fresh', fresh.t, DRAW_MS);
     });
     const show = preview >= 0 ? preview : cursor;
     if (show >= 0 && state.edges[show] === FREE) {
@@ -238,13 +245,46 @@ export function createBoard(svg, opt) {
     }
   }
 
-  let lastDrawn = -1;
+  // Zuletzt Gezeichnetes mit Zeitpunkt: draw() baut alles neu auf, die Animation läuft an der richtigen Stelle weiter.
+  let fresh = null;
+  const freshBoxes = new Map();
+  let cheer = null;
 
-  function update(newState, drawnEdge = -1) {
+  function animateSince(node, cls, t, length = Infinity) {
+    const age = performance.now() - t;
+    if (age > length) return;
+    node.classList.add(cls);
+    node.style.animationDelay = `${-age}ms`;
+  }
+
+  function update(newState, drawnEdge = -1, chain = 0) {
     if (!topo) return;
+    const now = performance.now();
+    for (const [i, t] of freshBoxes) if (now - t > FILL_MS) freshBoxes.delete(i);
+    if (drawnEdge >= 0) {
+      fresh = { i: drawnEdge, t: now };
+      let last = null;
+      newState.boxes.forEach((o, i) => { if (o !== FREE && state.boxes[i] === FREE) { freshBoxes.set(i, now + DRAW_MS * 0.6); last = i; } });
+      if (last !== null && chain > 1) showChain(topo.boxes[last], newState.boxes[last], chain);
+    }
     state = newState;
-    lastDrawn = drawnEdge;
+    if (!state.boxes.some((o) => o !== FREE) || drawnEdge < 0) cheer = null;
     if (preview >= 0 && state.edges[preview] !== FREE) preview = -1;
+    draw();
+  }
+
+  /** Kettenzähler: „+3“ steigt aus dem gerade geschlossenen Kästchen auf, je länger die Kette, desto größer. */
+  function showChain(b, owner, chain) {
+    const g = el('g', { transform: `translate(${b.x + 0.5} ${b.y + 0.5})` }, fxLayer);
+    const tx = el('text', { class: 'chain', fill: colors[owner], 'font-size': Math.min(0.55 + chain * 0.05, 1.1) }, g);
+    tx.textContent = `+${chain}`;
+    setTimeout(() => g.remove(), 900);
+  }
+
+  /** Partieende: Die Kästchen der Sitze `seats` hüpfen nacheinander, der Rest verblasst. */
+  function celebrate(seats, ms) {
+    const n = state.boxes.filter((o) => seats.includes(o)).length;
+    cheer = { seats, t: performance.now() + DRAW_MS, step: n ? ms / n : 0 };
     draw();
   }
 
@@ -392,6 +432,7 @@ export function createBoard(svg, opt) {
   return {
     setup,
     update,
+    celebrate,
     key,
     confirmSelection,
     setMarking(m) { marking = m; if (state) draw(); },

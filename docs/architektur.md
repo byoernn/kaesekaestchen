@@ -60,7 +60,7 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 
 1. Wenn ein Strich gesetzt wird, prüft das Regelmodul den Zug auf dem Gerät und zeichnet ihn sofort.
 2. Online bestätigt der Server den Zug mit `moved`.
-3. Wenn ein KI-Sitz dran ist, wartet die Oberfläche 0,4 bis 0,8 s und zeichnet dann den KI-Zug.
+3. Wenn ein KI-Sitz dran ist, wartet die Oberfläche 0,4 bis 0,8 s (in einer Serie 0,13 bis 0,26 s) und zeichnet dann den KI-Zug.
 
 ## 7. Verteilungssicht
 

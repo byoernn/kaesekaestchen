@@ -10,6 +10,7 @@ import { validateShape, shapeCells, shapeFromCells } from '../rules/shape.js';
 import { TEMPLATE_IDS, templateShape, randomShape, targetBoxes } from '../shapes/shapes.js';
 import { createBoard } from './board.js';
 import { store } from './store.js';
+import { createSound } from './sound.js';
 import { cleanName, initialOf } from './names.js';
 import { emptyStats, newTrack, trackMove, finish, progressFile, ACHIEVEMENTS } from './progress.js';
 import { topology } from '../rules/topology.js';
@@ -25,6 +26,17 @@ const live = document.getElementById('live');
 const dark = matchMedia('(prefers-color-scheme: dark)');
 
 let settings = store.get('settings', { marking: 'hatch', vibrate: true, names: [] });
+const sound = createSound({ enabled: () => settings.sound !== false }); // alte Einstellungen kennen `sound` nicht: an
+addEventListener('pointerdown', () => sound.unlock(), true);
+addEventListener('keydown', () => sound.unlock(), true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else sound.unlock(); });
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const AI_DELAY = [400, 800]; // Denkpause der KI in ms
+const END_MS = 1500; // so lange bleibt das volle Feld sichtbar, bevor das Ergebnis erscheint
+
+function buzz(pattern) {
+  if (settings.vibrate && navigator.vibrate) navigator.vibrate(pattern);
+}
 let draft = null; // Entwurf „Neue Partie“
 let room = null; // LocalRoom oder RemoteRoom der laufenden Partie
 export const REACTIONS = 8;
@@ -97,6 +109,15 @@ function h(tag, attrs = {}, ...children) {
 function announce(text) {
   live.textContent = '';
   setTimeout(() => { live.textContent = text; }, 20);
+}
+
+function soundToggle() {
+  return h('label', { class: 'toggle' }, h('input', { type: 'checkbox', id: 'sound-toggle', checked: settings.sound !== false, onchange: (e) => {
+    settings.sound = e.target.checked;
+    store.set('settings', settings);
+    sound.unlock();
+    sound.boxes(1, 1); // Hörprobe
+  } }), t('info.sound'));
 }
 
 /** Rückfrage mit Ja und Nein in `overlay`. Liefert true bei Ja. */
@@ -601,6 +622,11 @@ function screenGame(remote) {
   let thinking = -1;
   let lastEdge = -1;
   let resultShown = false;
+  let resultTimer = null;
+  let liveEnd = false; // Partie endete gerade vor unseren Augen, nicht beim Öffnen eines alten Stands
+  let chain = { seat: -1, n: 0 }; // Kästchen in Folge
+  let bump = { seat: -1, t: 0 };
+  if (!online) r.aiDelay = AI_DELAY;
   const gameId = online ? `o${r.code}` : `l${r.match.seed}`;
   const track = loadTrack(gameId);
   let before = structuredClone(st());
@@ -621,7 +647,15 @@ function screenGame(remote) {
       const closed = events.filter((e) => 'box' in e).length;
       if (move.pass) announce(t('game.passed', { name }));
       else announce(closed ? t('game.closed', { name, count: closed }) : t('game.moved', { name }));
-      if (move.e !== undefined && isHuman(seat) && settings.vibrate && navigator.vibrate) navigator.vibrate(10);
+      liveEnd = true;
+      chain = closed ? { seat, n: (chain.seat === seat ? chain.n : 0) + closed } : { seat: -1, n: 0 };
+      if (closed) bump = { seat, t: performance.now() };
+      if (move.e !== undefined) {
+        if (closed) sound.boxes(closed, chain.n); else sound.stroke();
+        if (isHuman(seat)) buzz(closed ? [12, 40, Math.min(20 + chain.n * 6, 70)] : 10);
+      }
+      // In einer Serie zieht die KI zügig weiter und wird dabei etwas schneller.
+      if (!online) r.aiDelay = closed ? [Math.max(130, 220 - chain.n * 12), Math.max(160, 260 - chain.n * 12)] : AI_DELAY;
       lastEdge = move.e ?? -1;
       const after = st();
       if (before && after) trackMove(track, { seat, closed, before, after, topo: topology(after) });
@@ -629,11 +663,12 @@ function screenGame(remote) {
       saveTrack(gameId, track);
     }),
     r.on('thinking', ({ seat }) => { thinking = seat; render(); }),
-    r.on('undone', () => { resultShown = false; overlay.replaceChildren(); track.undo = true; saveTrack(gameId, track); before = structuredClone(st()); }),
+    r.on('resigned', () => { liveEnd = true; }),
+    r.on('undone', () => { resultShown = false; clearTimeout(resultTimer); chain = { seat: -1, n: 0 }; if (!online) r.aiDelay = AI_DELAY; overlay.replaceChildren(); track.undo = true; saveTrack(gameId, track); before = structuredClone(st()); }),
     r.on('state', () => {
       if (online && r.status === 'lobby') { leave(); screenOnline(r.code); return; }
       saveRoom();
-      board.update(st(), lastEdge);
+      board.update(st(), lastEdge, chain.n);
       lastEdge = -1;
       render();
     }),
@@ -681,7 +716,7 @@ function screenGame(remote) {
     });
     saveStats(stats);
   }
-  const leave = () => { r.pause(true); offs.forEach((off) => off()); removeEventListener('hashchange', leave); };
+  const leave = () => { r.pause(true); clearTimeout(resultTimer); offs.forEach((off) => off()); removeEventListener('hashchange', leave); };
   addEventListener('hashchange', leave);
 
   const confirmDialog = (text, onYes) => askYesNo(overlay, text).then((yes) => { if (yes) onYes(); });
@@ -701,6 +736,7 @@ function screenGame(remote) {
             ...st().order.filter((x) => !r.mine.includes(x) && r.seats[x]?.kind === 'human' && !st().out.includes(x)).map((x) =>
               h('button', { class: 'btn small', type: 'button', onclick: () => confirmDialog(t('online.markResigned.confirm', { name: names()[x] }), () => r.markResigned(x)) }, t('online.markResigned', { name: names()[x] })))),
           online && h('p', { class: 'muted' }, t('lobby.code') + ': ' + r.code),
+          soundToggle(),
           h('a', { class: 'btn', href: '#/' }, t('game.quit')),
           h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('game.back')),
         ),
@@ -723,6 +759,9 @@ function screenGame(remote) {
         ),
       ),
     );
+    const age = performance.now() - bump.t;
+    const b = age < 400 && players.children[st().order.indexOf(bump.seat)]?.querySelector('b');
+    if (b) { b.classList.add('bump'); b.style.animationDelay = `${-age}ms`; }
   }
 
   function renderActions() {
@@ -742,16 +781,35 @@ function screenGame(remote) {
     status.textContent = r.result ? t('result.title')
       : online && !r.online ? t('online.offline')
       : isHuman(turn) && hereSeats().length === 1 ? t('game.yourturn')
+      : chain.seat === turn && chain.n > 1 && !isHuman(turn) ? t('game.chain', { name: names()[turn], count: chain.n })
       : thinking === turn ? t('game.thinking', { name: names()[turn] })
         : t('game.turn', { name: names()[turn] });
     renderActions();
     players.querySelector('.turn')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const played = online ? r.info().seq > 0 : r.match.history.length > 0;
     if (r.result && played) finishGame();
-    if (r.result && !resultShown && played) { resultShown = true; showResult(); }
+    if (r.result && !resultShown && played) {
+      resultShown = true;
+      if (!liveEnd) { showResult(); return; }
+      const kind = outcome();
+      const ms = calm.matches ? 500 : END_MS;
+      sound.end(kind);
+      if (kind === 'win') buzz([40, 60, 40, 60, 120]); else buzz(60);
+      board.celebrate(r.result.ranking[0], ms * 0.55);
+      resultTimer = setTimeout(showResult, ms);
+    }
+  }
+
+  /** 'win' | 'lose' | 'tie' aus Sicht des Geräts. Spielen hier mehrere oder keiner, gilt ein Sieg als 'win'. */
+  function outcome() {
+    const winners = r.result.ranking[0];
+    if (winners.length > 1) return 'tie';
+    const here = hereSeats();
+    return here.length === 1 && winners[0] !== here[0] ? 'lose' : 'win';
   }
 
   function showResult() {
+    clearTimeout(resultTimer);
     const res = r.result;
     const winners = res.ranking[0];
     let rank = 1;
@@ -765,7 +823,8 @@ function screenGame(remote) {
       }
       rank += group.length;
     }
-    const title = winners.length > 1 ? t('result.tie') : t('result.winner', { name: names()[winners[0]] });
+    const kind = outcome();
+    const title = kind === 'tie' ? t('result.tie') : kind === 'win' && hereSeats().length === 1 ? t('result.youwin') : t('result.winner', { name: names()[winners[0]] });
     const lang = currentLang();
     const achieved = (fresh || []).map((id) => ACHIEVEMENTS.find(([a]) => a === id)).filter(Boolean)
       .map(([, de, en]) => h('p', { class: 'ach got' }, '★ ' + t('result.achievement', { name: lang === 'de' ? de : en })));
@@ -780,7 +839,7 @@ function screenGame(remote) {
     overlay.replaceChildren(
       h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true' },
         h('div', { class: 'card stack' },
-          h('h2', {}, title),
+          h('div', { class: `result ${kind}`, style: `color:${kind === 'tie' ? '' : colorOf(winners[0])}` }, h('h2', {}, title)),
           h('p', { class: 'muted' }, t(`result.${res.reason}`)),
           ...rows,
           ...achieved,
@@ -996,6 +1055,7 @@ function screenInfo() {
         h('div', { class: 'row' }, h('span', {}, t('info.marking') + ':'),
           chip(t('info.marking.hatch'), settings.marking === 'hatch', () => { settings.marking = 'hatch'; store.set('settings', settings); route(); }),
           chip(t('info.marking.letter'), settings.marking === 'letter', () => { settings.marking = 'letter'; store.set('settings', settings); route(); })),
+        soundToggle(),
         h('label', { class: 'toggle' }, h('input', { type: 'checkbox', checked: settings.vibrate, onchange: (e) => { settings.vibrate = e.target.checked; store.set('settings', settings); } }), t('info.vibrate')),
         h('label', { class: 'toggle' }, h('input', { type: 'checkbox', id: 'diag-toggle', checked: diag.active, onchange: (e) => { if (e.target.checked) diag.start(); else diag.stop(); } }), t('diag.toggle')),
         h('p', { class: 'muted small' }, t('diag.hint')),

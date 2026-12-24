@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.10.0 – 24.12.2026
+
+- Klänge: Stiftstrich, Kästchen mit steigender Tonhöhe je Kette, Sieg, Niederlage und Gleichstand. Im Browser erzeugt, ohne Dateien. Schalter „Klänge“ auf der Info-Seite und im Menü der Partie, Standard an.
+- Kästchen füllen sich Zug um Zug mit Schraffur, der Punktestand hüpft, ab zwei Kästchen in Folge zählt „+2“, „+3“ … mit.
+- KI-Serien laufen zügig (0,13 bis 0,26 s je Kästchen) statt im Takt der Denkpause; der Status nennt die Serie.
+- Partieende: Das volle Feld bleibt 1,5 s sichtbar, die Kästchen des Siegers hüpfen, dann kommt das Ergebnis mit Stempel. „Du gewinnst!“, wenn nur eine Person am Gerät spielt.
+- Vibration je Ereignis verschieden. Punktestand als Marke neben dem Namen.
+
 ## 0.9.0 – 24.12.2026
 
 - KI „Kettenkenner“ (Stufe 3) beherrscht Ringe: Sie teilt die letzten vier Kästchen in der Mitte und behält so die Kontrolle. Mit vorgezeichnetem Rand, dem Standard, gewinnt sie jetzt 79 % statt 46 % gegen „Sammler“ (2000 bzw. 1000 Partien, 24 Kästchen), ohne Rand 88 % statt 77 %. „Rechenmeister“ bleibt mit 80 % vor ihr.

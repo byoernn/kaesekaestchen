@@ -53,6 +53,8 @@ try {
       if (await page.locator('.actions .btn.primary:has-text("✓")').count()) await page.click('.actions .btn.primary');
       if (guard === 12 && shots) await page.screenshot({ path: `${shots}/${name}-mitte.png` });
     }
+    // Das Ergebnis erscheint erst nach dem Schlussmoment auf dem Feld.
+    await page.waitForSelector('.overlay', { timeout: 5000 }).catch(() => {});
     const overlay = await page.locator('.overlay').count();
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     if (shots) await page.screenshot({ path: `${shots}/${name}-ende.png` });

@@ -1,6 +1,6 @@
 # Käsekästchen – Spielbeschreibung
 
-Stand: 23.12.2026 · Status: abgenommen (M0) · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 24.12.2026 · Status: abgenommen (M0) · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Käsekästchen ist das erste Spiel auf dem TrueGames CoreService. Es ist ein offline spielbares Web-Spiel in Karopapier-Optik für beliebig viele Personen auf frei geformten Feldern. Diese Datei beschreibt das Spiel. Die Architektur des Spiels steht in [architektur.md](architektur.md). Kern, Anmeldung und Protokoll beschreibt die [Architektur von truegames-core](https://github.com/byoernn/truegames-core/blob/main/docs/architektur.md).
 
@@ -80,7 +80,7 @@ Vorbelegt: „Hier“ und „KI Stufe 2“. Mit + und − ändert man die Zahl d
 
 1. Neue Partie: Form und Sitze wählen, „Los geht's“.
 2. Ohne Einladen-Sitz direkt zum Spielfeld. Läuft schon eine lokale Partie mit mindestens einem Zug, fragt das Spiel vorher, ob sie ersetzt werden soll. Mit Einladen-Sitz wählt eine nicht angemeldete Person „Anmelden“ oder „Als Gast spielen“. Dann legt der Server die Partie an, die Lobby zeigt Code und Link. Start, sobald alle Einladen-Sitze belegt sind; der Gastgeber kann früher starten, leere Plätze werden dann KI.
-3. Spielfeld: Wer dran ist, wird hervorgehoben, der Stift nimmt seine Farbe an. KI-Züge erscheinen mit 0,4–0,8 s Verzögerung.
+3. Spielfeld: Wer dran ist, wird hervorgehoben, der Stift nimmt seine Farbe an. KI-Züge erscheinen mit 0,4–0,8 s Verzögerung, in einer Serie schneller.
 4. Jede Partie wird nach jedem Zug gesichert (lokal im `localStorage`, online auf dem Server) und steht unter „Meine Partien“.
 
 ### Optik: Karopapier und Kuli
@@ -91,7 +91,10 @@ Vorbelegt: „Hier“ und „KI Stufe 2“. Mit + und − ändert man die Zahl d
 - Gewonnene Kästchen: Schraffur in der Farbe der Person, Winkel je Person verschieden; alternativ Anfangsbuchstabe in Handschrift.
 - 12 Kuli-Farben (Blau, Rot, Grün, Schwarz, Lila, Orange, Türkis, Pink, Braun, Oliv, Grau, Gold), auf Kontrast geprüft. Ab 9 Personen oder per Einstellung zusätzlich eigenes Muster (Richtung, Kreuz, Punkte, Wellen). Mehr als 12 Personen lokal: Farben wiederholen sich mit anderem Muster.
 - Freie Handschrift-Schrift (OFL), lokal als WOFF2.
-- Dunkler Modus „Tafel“ nach Systemeinstellung. Optional Kratzgeräusch, Standard aus.
+- Dunkler Modus „Tafel“ nach Systemeinstellung.
+- Kästchen füllen sich in 0,4 s mit Schraffur, der Punktestand hüpft. Ab zwei Kästchen in Folge steigt „+2“, „+3“ … aus dem Kästchen auf.
+- Partieende: Das Feld bleibt 1,5 s sichtbar, die Kästchen des Siegers hüpfen nacheinander, der Rest verblasst kurz. Danach erscheint das Ergebnis, ein Sieg mit Stempel.
+- Klänge (Schalter „Klänge“, Standard an): Stift beim Strich, gezupfter Ton beim Kästchen, je Kästchen einer Kette eine Stufe höher, eigene Tonfolge für Sieg, Niederlage und Gleichstand. Alles entsteht im Browser (`src/ui/sound.js`).
 - Rendering: SVG (bei 400 Kästchen rund 840 Striche, unkritisch).
 
 ## 3. Touch-Bedienung und Barrierefreiheit
@@ -111,7 +114,7 @@ Ein Strich wird beim Loslassen gesetzt, nicht beim Berühren: Der Finger wählt,
 - Trefferzone eines Strichs ist die Raute zwischen seinen Punkten und den Mitten der angrenzenden Kästchen.
 - Punktabstand unter 36 CSS-Pixel: Feld startet gezoomt mit Mini-Karte. Unter 28 px schaltet sich „Zug bestätigen“ ein (Tippen wählt, Haken setzt). Die Einstellung gilt pro Gerät.
 
-**Technik:** Pointer Events mit `touch-action: none`, läuft so auch in der Android-WebView. 10 ms Vibration beim Setzen, abschaltbar.
+**Technik:** Pointer Events mit `touch-action: none`, läuft so auch in der Android-WebView. Vibration beim Setzen (10 ms), stärker beim Kästchen und mit der Kette, eigenes Muster am Ende; abschaltbar.
 
 **Barrierefreiheit**
 
@@ -134,7 +137,7 @@ Die KI ist in jeder Partie verfügbar, lokal und online, als beliebig viele Sitz
 - **Mit Zugzwang** gibt es kein Aussetzen. Dann gilt das klassische Ketten-Endspiel: Irgendwer muss eine Kette öffnen, und Stufe 3 und 4 kämpfen per Doppelkreuz und Paritätsregel um die Kontrolle.
 - **Mehr als zwei Personen:** Stufe 3 und 4 bewerten eigenen Gewinn minus besten Gewinn der nächsten Person; Stufe 4 rechnet dann bei höchstens 10 freien Strichen exakt.
 - **Online:** Die KI rechnet im Durable Object der Partie. Laut Cloudflare darf ein Durable Object nach jeder eingehenden Nachricht bis zu 30 s CPU-Zeit nutzen, auch im Free-Plan; ein KI-Zug braucht höchstens 300 ms. Die KI zieht also auch, wenn niemand verbunden ist, und niemand kann KI-Züge fälschen.
-- **Menschlich wirken:** 0,4–0,8 s Bedenkzeit, Kettenkästchen einzeln gezeichnet; Stufe 1 und 2 machen gelegentlich absichtlich schwächere sichere Züge.
+- **Menschlich wirken:** 0,4–0,8 s Bedenkzeit; in einer Serie 0,13–0,26 s je Kästchen (nur lokal, online taktet der Server); Stufe 1 und 2 machen gelegentlich absichtlich schwächere sichere Züge.
 - **Fortschritt:** höchste besiegte Stufe; zählt nur, wenn ein Mensch allein gegen mindestens eine KI spielt und Rückgängig aus ist.
 - **Mit vorgezeichnetem Rand** (Standard) entstehen fast nur Ringe, auch mit Abzweigungen. Abzweigungen bewertet Stufe 3 näherungsweise: Jeder Arm zählt als Kette.
 - **Stärketest:** Jede Stufe spielt 200 Partien gegen die nächstniedrigere, je einmal mit und ohne vorgezeichneten Rand (Zufallsformen mit 24 Kästchen, abwechselnder Beginn); erwartet je Paar mindestens 70 % Siege.
