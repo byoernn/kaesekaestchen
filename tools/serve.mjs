@@ -34,6 +34,7 @@ if (!process.env.OFFLINE) {
       modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
       compatibilityDate: '2025-12-01',
       durableObjects: { ROOM: { className: 'GameRoom', useSQLite: true }, GATE: { className: 'Gate', useSQLite: true } },
+      bindings: process.env.SESSION_SECRET ? { SESSION_SECRET: process.env.SESSION_SECRET } : {}, // für test/e2e/save.mjs
       port: 0,
     });
     api = new URL(await mf.ready);

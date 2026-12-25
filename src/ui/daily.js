@@ -9,7 +9,7 @@ export function dayKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function dayBefore(day) {
+export function dayBefore(day) {
   const [y, m, d] = day.split('-').map(Number);
   return dayKey(new Date(y, m - 1, d - 1, 12));
 }

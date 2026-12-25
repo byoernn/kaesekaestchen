@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.14.0 – 25.12.2026
+
+- Spielstand im Konto: Wer angemeldet ist, hat Erfolge, Zahlen, Tagesaufgabe und eigene Formen auf allen Geräten. Die Stände werden zusammengeführt, nichts zählt doppelt. Unter „Info“ lässt sich das ausschalten; dann löscht der Server die Datei.
+- Spielstand als Datei speichern und laden (Seite „Info“), auch ohne Anmeldung und in der TrueGames-App.
+- „Alle Daten löschen“ löscht auch den Spielstand im Konto.
+- Kern v0.10.0.
+
 ## 0.13.4 – 25.12.2026
 
 - Zoomen: Die Stelle zwischen den Fingern bleibt dort, und das Feld lässt sich nicht mehr aus dem Bild schieben.

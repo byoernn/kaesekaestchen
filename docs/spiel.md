@@ -195,9 +195,22 @@ Namen pro Partie: Jede Person gibt für jede Partie einen Namen ein, auch Gäste
 | `kk.v1.shapes` | Eigene Formen |
 | `kk.v1.stats` | Höchste besiegte KI-Stufe, Zahlen, Zeitpunkte der Erfolge |
 | `kk.v1.daily` | Tagesaufgabe: letzter Tag, Bestwert, Kästchen der Form, Serie |
+| `kk.v1.device` | Zufällige Kennung des Geräts für die Speicherdatei |
+| `kk.v1.sync` | Abgleich mit dem Konto: Pseudonym, schon abgeglichen, ausgeschaltet |
 | `kk.v1.dailyTry` | Zähler der Versuche, damit jeder als eigene Partie zählt |
 | `kk.v1.puzzles` | Ab M7: gelöste Rätsel |
 | `truegames.progress` | Fortschritt für die TrueGames-App |
+
+### Speicherdatei (ab 0.14.0)
+
+Eine JSON-Datei enthält Erfolge, Zahlen, Tagesaufgabe und eigene Formen (`src/ui/savefile.js`). Einstellungen und laufende Partien gehören nicht dazu. Auf der Seite „Info“ lässt sich die Datei speichern und laden. Wer angemeldet ist, hat dieselbe Datei im Konto. Der Kern legt sie ab, ohne den Inhalt zu lesen (`truegames-core/docs/architektur.md`, Kapitel 8.11).
+
+- **Format:** `app: "kaesekaestchen"`, `v: 1`, dazu `devices`, `best`, `unlocked`, `online`, `daily` und `shapes`. Ändert sich die Bedeutung eines Felds, steigt `v`. Eine ältere Version fasst eine neuere Datei nicht an.
+- **Zusammenführen:** Laden ersetzt nichts, es ergänzt. Partien, Siege und Kästchen stehen in der Datei je Gerät und werden addiert. Bestwerte: der höhere. Erfolge: das frühere Datum. Formen: beide. Tagesserie: läuft weiter, wenn gestern auf dem einen und heute auf dem anderen Gerät gespielt wurde.
+- **Zeitpunkt:** beim Start, nach der Anmeldung, nach jeder Partie und nach dem Zeichnen einer Form (`src/ui/sync.js`). Ohne Netz bleibt der Stand auf dem Gerät und geht später mit.
+- **Ausschalten:** Der Schalter „Spielstand im Konto speichern“ löscht die Datei auf dem Server. Das Gerät behält seinen Stand. Andere Geräte merken das beim nächsten Abgleich und laden sie nicht wieder hoch.
+- **Alle Daten löschen** löscht zuerst die Datei auf dem Server, dann das Gerät. Ohne Netz passiert nichts. Andere Geräte behalten ihren Stand.
+- **Anderes Konto auf demselben Gerät:** Das Spiel fragt, ob der Stand ins neue Konto kommt.
 
 ### Fortschritt für die TrueGames-App (`truegames.progress` v1)
 
@@ -261,7 +274,7 @@ test/         Regeln, Formen, KI, Plugin, E2E
 - `title`, `description`, `tags` und `saveInfo` auf Deutsch und Englisch.
 - `id: kaesekaestchen`, `type: pwa`, Kategorie `denken` oder `strategie`, `orientation: any`, `durationMin: 10`, `offline: true`, `ageRating.usk: 0`, `isOwnTitle: true`, `hasDemoOrLite: false`.
 - `web.allowedHosts`: nur der Spiel-Host (Seite und Server unter derselben Adresse).
-- `saveInfo`: „Lokale Partien nur auf diesem Gerät. Online-Partien liegen auf dem Spielserver bis 7 Tage nach dem Ende. Online spielen braucht eine Anmeldung.“
+- `saveInfo`: „Lokale Partien nur auf diesem Gerät. Online-Partien liegen auf dem Spielserver bis 7 Tage nach dem Ende. Mit Anmeldung liegt der Spielstand auch im Konto, abschaltbar. Anmeldung freiwillig.“
 - `truegamesProgress: true`; das Spiel schreibt `truegames.progress` v1 ab Version 1 (Abschnitt 6).
 
 ### Tests

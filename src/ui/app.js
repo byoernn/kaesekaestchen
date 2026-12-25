@@ -2,7 +2,7 @@
 // Sitze „Hier“ und „KI“ laufen lokal (LocalRoom). Ein Sitz „Einladen“ macht eine Online-Partie (RemoteRoom).
 import { t, setCatalog, pickLang, currentLang, LANGS } from '../i18n/i18n.js';
 import { scores } from '../rules/rules.js';
-import { createCore, createAuth, createDiag } from '../../vendor/truegames-core/client/index.js';
+import { createCore, createAuth, createDiag, saveFile, openFile } from '../../vendor/truegames-core/client/index.js';
 import { VERSION } from '../version.js';
 import plugin from '../plugin/index.js';
 import { LEVEL_NAMES } from '../ai/ai.js';
@@ -16,6 +16,8 @@ import { startDemo } from './demo.js';
 import { dayKey, daySeed, dailyShape, recordDaily, dailyToday, DAILY_LEVEL } from './daily.js';
 import { cleanName, initialOf } from './names.js';
 import { emptyStats, newTrack, trackMove, finish, progressFile, ACHIEVEMENTS } from './progress.js';
+import { toSave, fromSave, parseSave, mergeSaves, sameSave, saveText } from './savefile.js';
+import { createSync } from './sync.js';
 import { topology } from '../rules/topology.js';
 
 export const MAX_LOCAL = 16;
@@ -82,6 +84,72 @@ const auth = createAuth();
 // Diagnose (truegames-core/docs/diagnose.md): standardmäßig aus, nur die Person schaltet sie ein.
 const diag = createDiag({ service: 'kaesekaestchen', version: VERSION });
 let authCfg = { enabled: false };
+
+// ---------- Speicherdatei ----------
+
+// Kennung des Geräts in der Speicherdatei: zufällig, nur damit Partien zweier Geräte nicht doppelt zählen.
+function deviceId() {
+  let id = store.get('device', null);
+  if (!id) { id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); store.set('device', id); }
+  return id;
+}
+const localSave = {
+  read: () => toSave({ device: deviceId(), stats: loadStats(), daily: store.get('daily', null), shapes: store.get('shapes', []) }),
+  write(save) {
+    const next = fromSave(save, { device: deviceId(), stats: loadStats() });
+    saveStats(next.stats);
+    store.set('daily', next.daily);
+    store.set('shapes', next.shapes);
+  },
+  reset() { saveStats(emptyStats()); store.set('daily', null); store.set('shapes', []); draft = null; },
+};
+const sync = createSync({
+  auth,
+  local: localSave,
+  state: { get: () => store.get('sync', null), set: (x) => store.set('sync', x) },
+  adopt: () => confirm(t('save.adopt')),
+  onChange: () => { if (['/', '/partien'].includes(location.hash.replace(/^#/, '') || '/')) route(); },
+});
+/** Abgleich anstoßen, wenn jemand angemeldet ist. Läuft im Hintergrund. */
+function syncSave() {
+  if (authCfg.enabled && auth.user()) sync.run();
+}
+
+function saveCard() {
+  const msg = h('p', { class: 'muted', role: 'status', id: 'save-msg' });
+  const say = (key) => { msg.textContent = t(key); };
+  const signedIn = authCfg.enabled && auth.user();
+  const toggle = signedIn && h('input', { type: 'checkbox', id: 'save-sync', checked: sync.on(), onchange: async (e) => {
+    const box = e.target;
+    box.disabled = true;
+    if (box.checked) say(await sync.start() === 'ok' ? 'save.synced' : 'save.syncFailed');
+    else if (!confirm(t('save.stopConfirm'))) box.checked = true;
+    else await sync.stop().then(() => say('save.stopped'), () => { box.checked = true; say('save.stopFailed'); });
+    box.disabled = false;
+  } });
+  return h('div', { class: 'card stack' },
+    h('h2', {}, t('save.title')),
+    h('p', { class: 'muted' }, t('save.what')),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn small', type: 'button', id: 'save-export', onclick: async () => {
+        const r = await saveFile({ name: 'kaesekaestchen-spielstand.json', mime: 'application/json', data: saveText(localSave.read()) });
+        if (['saved', 'download', 'sent'].includes(r)) say('save.saved'); else if (r !== 'cancelled') say('save.saveFailed');
+      } }, t('save.export')),
+      h('button', { class: 'btn small', type: 'button', id: 'save-import', onclick: async () => {
+        const f = await openFile({ accept: '.json,application/json', as: 'text' }).catch(() => null);
+        if (!f) return;
+        const got = parseSave(f.data);
+        if (got.error) { say(`save.${got.error}`); return; }
+        const mine = localSave.read();
+        const all = mergeSaves(mine, got.save);
+        if (sameSave(all, mine)) { say('save.nothingNew'); return; }
+        localSave.write(all);
+        say('save.imported');
+        syncSave();
+      } }, t('save.import'))),
+    signedIn && h('label', { class: 'toggle' }, toggle, t('save.sync')),
+    msg);
+}
 const core = createCore({ plugin, pluginUrl: new URL('../plugin/index.js', import.meta.url), auth });
 
 function aiName(level) {
@@ -265,6 +333,7 @@ function screenLogin() {
       room?.kind === 'remote' && room.close();
       room = null;
       location.hash = back;
+      syncSave();
     } catch (e) {
       if (e.message !== 'cancelled') { codeBox.replaceChildren(); msg.textContent = t(e.message === 'expired' ? 'auth.code.expired' : 'error.network'); }
     }
@@ -291,6 +360,7 @@ async function screenAuthReturn(query) {
     history.replaceState(null, '', location.pathname + back);
     announce(t('auth.done'));
     route();
+    syncSave();
   } catch (e) {
     app.replaceChildren(h('div', { class: 'page stack' },
       h('h1', {}, t('auth.title')),
@@ -629,6 +699,7 @@ function screenEditor() {
     const list = store.get('shapes', []);
     list.push({ name, shape });
     store.set('shapes', list);
+    syncSave();
     if (!draft) draft = newDraft();
     draft.source = 'custom';
     draft.custom = shape;
@@ -798,6 +869,7 @@ function screenGame(remote) {
     saveStats(stats);
     // Aufgegeben zählt nicht für die Tagesaufgabe.
     if (daily && !st().out.length) store.set('daily', recordDaily(store.get('daily', null), daily, sc[hereSeats()[0]], st().boxes.length));
+    syncSave();
   }
   /** Zeilen zur Tagesaufgabe im Ergebnis. */
   function dailyResult() {
@@ -1172,18 +1244,26 @@ function screenInfo() {
         h('label', { class: 'toggle' }, h('input', { type: 'checkbox', id: 'diag-toggle', checked: diag.active, onchange: (e) => { if (e.target.checked) diag.start(); else diag.stop(); } }), t('diag.toggle')),
         h('p', { class: 'muted small' }, t('diag.hint')),
       ),
+      saveCard(),
       h('div', { class: 'card' },
         h('h2', {}, t('info.privacy.title')),
         h('p', {}, t('info.privacy')),
         h('p', {}, t('info.privacy.online')),
         h('p', {}, t('info.privacy.storage')),
         authCfg.enabled && h('p', {}, t('info.privacy.account')),
+        authCfg.enabled && h('p', {}, t('info.privacy.save')),
         h('p', {}, t('info.privacy.diag')),
         h('p', {}, t('info.age')),
         h('p', { class: 'muted' }, t('info.licenses')),
         h('button', {
           class: 'btn small', type: 'button',
-          onclick: () => { if (confirm(t('info.delete.confirm'))) { store.clearAll(); settings = { marking: 'hatch', vibrate: true, names: [] }; room?.close(); room = null; draft = null; location.hash = '#/'; route(); } },
+          onclick: async () => {
+            const cloud = authCfg.enabled && sync.on();
+            if (!confirm(t(cloud ? 'info.delete.confirmAccount' : 'info.delete.confirm'))) return;
+            // Erst der Server: Sonst käme der Stand beim nächsten Abgleich zurück.
+            if (cloud) { try { await sync.stop(); } catch { alert(t('save.stopFailed')); return; } }
+            store.clearAll(); settings = { marking: 'hatch', vibrate: true, names: [] }; room?.close(); room = null; draft = null; location.hash = '#/'; route();
+          },
         }, t('info.delete')),
       ),
       h('a', { class: 'btn', href: '#/' }, t('info.back')),
@@ -1257,7 +1337,7 @@ async function main() {
   // force: einmal pro Start bei truegames-id prüfen, damit ein neuer Benutzername sofort ankommt
   if (authCfg.enabled && auth.user()) {
     const before = auth.user().name;
-    auth.refresh({ force: true }).then((u) => { if ((u?.name ?? null) !== before && location.hash.replace(/^#/, '').split('?')[0] in { '': 1, '/': 1 }) route(); }).catch(() => {});
+    auth.refresh({ force: true }).then((u) => { if ((u?.name ?? null) !== before && location.hash.replace(/^#/, '').split('?')[0] in { '': 1, '/': 1 }) route(); }).catch(() => {}).then(syncSave);
   }
   diag.on(() => { renderDiagBand(); if ((location.hash.replace(/^#/, '') || '/').split('?')[0] === '/info') route(); });
   renderDiagBand();
