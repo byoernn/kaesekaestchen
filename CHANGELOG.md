@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.14.1 – 25.12.2026
+
+- Gelöschte Spielstände kommen nicht mehr zurück, wenn nach „Alle Daten löschen“ ein anderes Gerät mit dem alten Stand abgleicht.
+
 ## 0.14.0 – 25.12.2026
 
 - Spielstand im Konto: Wer angemeldet ist, hat Erfolge, Zahlen, Tagesaufgabe und eigene Formen auf allen Geräten. Die Stände werden zusammengeführt, nichts zählt doppelt. Unter „Info“ lässt sich das ausschalten; dann löscht der Server die Datei.

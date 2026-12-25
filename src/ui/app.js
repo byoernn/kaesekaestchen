@@ -87,10 +87,11 @@ let authCfg = { enabled: false };
 
 // ---------- Speicherdatei ----------
 
+const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
 // Kennung des Geräts in der Speicherdatei: zufällig, nur damit Partien zweier Geräte nicht doppelt zählen.
 function deviceId() {
   let id = store.get('device', null);
-  if (!id) { id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); store.set('device', id); }
+  if (!id) { id = newId(); store.set('device', id); }
   return id;
 }
 const localSave = {
@@ -108,6 +109,7 @@ const sync = createSync({
   local: localSave,
   state: { get: () => store.get('sync', null), set: (x) => store.set('sync', x) },
   adopt: () => confirm(t('save.adopt')),
+  newId,
   onChange: () => { if (['/', '/partien'].includes(location.hash.replace(/^#/, '') || '/')) route(); },
 });
 /** Abgleich anstoßen, wenn jemand angemeldet ist. Läuft im Hintergrund. */

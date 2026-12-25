@@ -5,10 +5,11 @@ import { parseSave, mergeSaves, sameSave, isEmptySave, saveText } from './savefi
 /**
  * auth: loadSave, storeSave, deleteSave, user
  * local: { read() → Datei, write(Datei), reset() } Stand des Geräts
- * state: { get() → { pid, synced, off } | null, set(x) } gemerkter Zustand des Abgleichs
+ * state: { get() → { pid, synced, file, off } | null, set(x) } gemerkter Zustand des Abgleichs; file: Kennung der Datei im Konto
+ * newId(): zufällige Kennung für eine neue Datei
  * adopt(): Der Stand gehört zu einem anderen Konto. true = ins neue Konto übernehmen, false = auf dem Gerät ersetzen.
  */
-export function createSync({ auth, local, state, adopt, onChange = () => {} }) {
+export function createSync({ auth, local, state, adopt, newId, onChange = () => {} }) {
   let queue = Promise.resolve();
   const inQueue = (fn) => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
 
@@ -24,22 +25,24 @@ export function createSync({ auth, local, state, adopt, onChange = () => {} }) {
     for (let i = 0; i < 4; i++) {
       const remote = await auth.loadSave();
       if (!still()) return 'stopped';
-      if (!remote && st.synced) {
-        // Die Datei war schon da und ist weg: Die Person hat sie auf einem anderen Gerät gelöscht. Nicht wieder hochladen.
+      const got = remote && parseSave(remote.text());
+      if (got?.error) return got.error;
+      if (st.synced && (!got || (st.file && got.save.file && got.save.file !== st.file))) {
+        // Die Datei ist weg oder eine neue: Die Person hat sie auf einem anderen Gerät gelöscht. Den alten Stand nicht wieder hochladen.
         state.set({ pid, off: true });
         onChange();
         return 'off';
       }
-      const got = remote && parseSave(remote.text());
-      if (got?.error) return got.error;
+      // Fehlt die Kennung (Datei aus 0.14.0), bekommt die Datei sie jetzt.
+      const file = got?.save.file || (got && st.file) || newId();
       const mine = local.read();
       const all = got ? mergeSaves(mine, got.save) : mine;
       if (!sameSave(all, mine)) { local.write(all); onChange(); }
-      if (got && sameSave(all, got.save)) { state.set({ pid, synced: true }); return 'ok'; }
+      if (got?.save.file && sameSave(all, got.save)) { state.set({ pid, synced: true, file }); return 'ok'; }
       if (isEmptySave(all)) return 'ok';
       try {
-        await auth.storeSave(saveText(all), remote?.rev ?? 0);
-        if (still()) state.set({ pid, synced: true });
+        await auth.storeSave(saveText({ ...all, file }), remote?.rev ?? 0);
+        if (still()) state.set({ pid, synced: true, file });
         return 'ok';
       } catch (e) {
         if (e.code !== 'conflict') throw e; // Ein anderes Gerät war schneller: neu laden und zusammenführen

@@ -61,7 +61,9 @@ function clean(raw) {
     if (!seen.has(shapeKey(one))) { seen.add(shapeKey(one)); shapes.push(one); }
   }
   const online = [...new Set((Array.isArray(raw.online) ? raw.online : []).filter((x) => /^o[2-9A-Z]{6}$/.test(x)))].sort().slice(-200);
-  return { app: APP, v: SAVE_VERSION, devices: sorted(devices), unlocked: sorted(unlocked), best: Object.fromEntries(BEST.map((k) => [k, count(raw.best?.[k])])), online, daily, shapes };
+  // Kennung der Datei im Konto (src/ui/sync.js). Leer beim Stand eines Geräts und in Dateien aus 0.14.0.
+  const file = typeof raw.file === 'string' && /^[\w-]{8,32}$/.test(raw.file) ? raw.file : '';
+  return { app: APP, v: SAVE_VERSION, file, devices: sorted(devices), unlocked: sorted(unlocked), best: Object.fromEntries(BEST.map((k) => [k, count(raw.best?.[k])])), online, daily, shapes };
 }
 
 export const saveText = (save) => JSON.stringify(save);
@@ -95,9 +97,9 @@ export function mergeSaves(a, b) {
   });
 }
 
-/** Gleicher Inhalt? Die Reihenfolge der Formen zählt nicht, sonst würden sich zwei Geräte endlos überschreiben. */
+/** Gleicher Inhalt? Die Kennung der Datei und die Reihenfolge der Formen zählen nicht, sonst würden sich zwei Geräte endlos überschreiben. */
 export function sameSave(a, b) {
-  const norm = (s) => JSON.stringify({ ...s, shapes: s.shapes.map(shapeKey).sort() });
+  const norm = (s) => JSON.stringify({ ...s, file: '', shapes: s.shapes.map(shapeKey).sort() });
   return norm(a) === norm(b);
 }
 

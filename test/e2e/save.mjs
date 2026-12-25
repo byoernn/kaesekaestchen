@@ -95,6 +95,23 @@ try {
   await a.tap('button:has-text("Alle Daten auf diesem Gerät löschen")');
   await a.waitForFunction(() => !localStorage.getItem('kk.v1.stats'));
   check('allesGeloescht', (await stored(me)) === null);
+  // 5. Nach dem Löschen weiterspielen: Ein Gerät mit altem Stand bringt ihn nicht zurück
+  const d = await device(me, { games: 4 });
+  await waitStored(me, (f) => f && Object.keys(f.devices).length === 1);
+  const e = await device(me);
+  await games(e, 4);
+  await d.evaluate(async (tok) => {
+    await fetch('/api/v1/me/save', { method: 'DELETE', headers: { authorization: `Bearer ${tok}` } });
+    for (const k of Object.keys(localStorage)) if (k.startsWith('kk.v1.')) localStorage.removeItem(k);
+    localStorage.setItem('kk.v1.stats', JSON.stringify({ v: 1, unlocked: {}, values: { partien: 1, siege: 0, kaestchen: 2, hoechste_ki: 0, laengste_kette: 1 }, games: {} }));
+  }, me.token);
+  await d.reload();
+  await waitStored(me, (f) => f && Object.values(f.devices)[0]?.partien === 1);
+  await e.reload();
+  await e.waitForFunction(() => JSON.parse(localStorage.getItem('kk.v1.sync'))?.off === true);
+  await d.reload();
+  await d.waitForTimeout(500);
+  check('alterStandBleibtWeg', await games(d, 1) && await games(e, 4) && Object.keys((await stored(me)).devices).length === 1);
   check('keineFehler', errors.length === 0);
 } catch (e) {
   failed = true;

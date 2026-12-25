@@ -196,7 +196,7 @@ Namen pro Partie: Jede Person gibt für jede Partie einen Namen ein, auch Gäste
 | `kk.v1.stats` | Höchste besiegte KI-Stufe, Zahlen, Zeitpunkte der Erfolge |
 | `kk.v1.daily` | Tagesaufgabe: letzter Tag, Bestwert, Kästchen der Form, Serie |
 | `kk.v1.device` | Zufällige Kennung des Geräts für die Speicherdatei |
-| `kk.v1.sync` | Abgleich mit dem Konto: Pseudonym, schon abgeglichen, ausgeschaltet |
+| `kk.v1.sync` | Abgleich mit dem Konto: Pseudonym, schon abgeglichen, Kennung der Datei, ausgeschaltet |
 | `kk.v1.dailyTry` | Zähler der Versuche, damit jeder als eigene Partie zählt |
 | `kk.v1.puzzles` | Ab M7: gelöste Rätsel |
 | `truegames.progress` | Fortschritt für die TrueGames-App |
@@ -205,10 +205,10 @@ Namen pro Partie: Jede Person gibt für jede Partie einen Namen ein, auch Gäste
 
 Eine JSON-Datei enthält Erfolge, Zahlen, Tagesaufgabe und eigene Formen (`src/ui/savefile.js`). Einstellungen und laufende Partien gehören nicht dazu. Auf der Seite „Info“ lässt sich die Datei speichern und laden. Wer angemeldet ist, hat dieselbe Datei im Konto. Der Kern legt sie ab, ohne den Inhalt zu lesen (`truegames-core/docs/architektur.md`, Kapitel 8.11).
 
-- **Format:** `app: "kaesekaestchen"`, `v: 1`, dazu `devices`, `best`, `unlocked`, `online`, `daily` und `shapes`. Ändert sich die Bedeutung eines Felds, steigt `v`. Eine ältere Version fasst eine neuere Datei nicht an.
+- **Format:** `app: "kaesekaestchen"`, `v: 1`, dazu `file` (zufällige Kennung der Datei im Konto), `devices`, `best`, `unlocked`, `online`, `daily` und `shapes`. Ändert sich die Bedeutung eines Felds, steigt `v`. Eine ältere Version fasst eine neuere Datei nicht an.
 - **Zusammenführen:** Laden ersetzt nichts, es ergänzt. Partien, Siege und Kästchen stehen in der Datei je Gerät und werden addiert. Bestwerte: der höhere. Erfolge: das frühere Datum. Formen: beide. Tagesserie: läuft weiter, wenn gestern auf dem einen und heute auf dem anderen Gerät gespielt wurde.
 - **Zeitpunkt:** beim Start, nach der Anmeldung, nach jeder Partie und nach dem Zeichnen einer Form (`src/ui/sync.js`). Ohne Netz bleibt der Stand auf dem Gerät und geht später mit.
-- **Ausschalten:** Der Schalter „Spielstand im Konto speichern“ löscht die Datei auf dem Server. Das Gerät behält seinen Stand. Andere Geräte merken das beim nächsten Abgleich und laden sie nicht wieder hoch.
+- **Ausschalten:** Der Schalter „Spielstand im Konto speichern“ löscht die Datei auf dem Server. Das Gerät behält seinen Stand. Andere Geräte merken das beim nächsten Abgleich und laden sie nicht wieder hoch, auch wenn inzwischen eine neue Datei mit anderer Kennung im Konto liegt.
 - **Alle Daten löschen** löscht zuerst die Datei auf dem Server, dann das Gerät. Ohne Netz passiert nichts. Andere Geräte behalten ihren Stand.
 - **Anderes Konto auf demselben Gerät:** Das Spiel fragt, ob der Stand ins neue Konto kommt.
 

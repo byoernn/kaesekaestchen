@@ -17,6 +17,7 @@ function device(id, account) {
     auth: { user: () => d.user, loadSave: () => account.load(), storeSave: (t, r) => account.store(t, r), deleteSave: () => account.del() },
     local: { read: d.save, write: (s) => Object.assign(d, fromSave(s, d)), reset: () => Object.assign(d, { stats: emptyStats(), daily: null, shapes: [] }) },
     state: { get: () => d.state, set: (x) => { d.state = x; } },
+    newId: () => `datei-${++n}-xx`,
     adopt: () => { d.asked++; return d.adopt; },
   });
   return d;
@@ -168,4 +169,43 @@ test('Neuere oder unlesbare Datei im Konto bleibt unberührt; Abmelden während 
   assert.equal(await a.sync.run(), 'stopped');
   assert.equal(acc.writes, 0);
   assert.ok(isEmptySave(device('zz', acc).save()));
+});
+
+test('Alles löschen und weiterspielen: Ein anderes Gerät bringt den alten Stand nicht zurück', async () => {
+  const acc = account(), a = device('aa', acc), b = device('bb', acc);
+  for (let i = 0; i < 5; i++) play(a.stats);
+  await a.sync.run(); await b.sync.run();
+  // „Alle Daten löschen“ auf A: Server, dann Gerät samt Kennung und Zustand
+  await a.sync.stop();
+  Object.assign(a, { device: 'a2', stats: emptyStats(), shapes: [], daily: null, state: null });
+  play(a.stats);
+  assert.equal(await a.sync.run(), 'ok');
+  assert.equal(await b.sync.run(), 'off');
+  assert.equal(await a.sync.run(), 'ok');
+  assert.equal(a.stats.values.partien, 1);
+  assert.equal(b.stats.values.partien, 5, 'B behält seinen Stand');
+  assert.equal(b.sync.on(), false);
+  // Nur wer auf B bewusst wieder einschaltet, führt zusammen
+  assert.equal(await b.sync.start(), 'ok');
+  assert.equal(b.stats.values.partien, 6);
+  assert.equal(await a.sync.run(), 'ok');
+});
+
+test('Dateien und Geräte aus 0.14.0 ohne Kennung: kein falscher Alarm', async () => {
+  const acc = account(), a = device('aa', acc), b = device('bb', acc);
+  play(a.stats); play(b.stats);
+  await a.sync.run(); await b.sync.run(); await a.sync.run();
+  const strip = () => { const f = JSON.parse(acc.file.text); delete f.file; acc.file = { text: JSON.stringify(f), rev: ++acc.rev }; };
+  strip();
+  a.state = { pid: 'p1', synced: true }; b.state = { pid: 'p1', synced: true };
+  assert.equal(await a.sync.run(), 'ok');
+  const id = JSON.parse(acc.file.text).file;
+  assert.ok(id);
+  assert.equal(await b.sync.run(), 'ok');
+  assert.equal(b.state.file, id);
+  strip(); // eine alte Version hat dazwischen gespeichert
+  assert.equal(await b.sync.run(), 'ok');
+  assert.equal(JSON.parse(acc.file.text).file, id, 'die Kennung bleibt dieselbe');
+  assert.equal(await a.sync.run(), 'ok');
+  assert.equal(a.stats.values.partien, 2);
 });
