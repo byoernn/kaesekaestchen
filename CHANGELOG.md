@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.13.2 – 25.12.2026
+
+- Eine laufende Partie übersteht jetzt auch ein Update, das die Regeln ändert, lokal und online.
+- Kern v0.9.0.
+
 ## 0.13.1 – 25.12.2026
 
 - Herz, Pfeil und andere Vorlagen sowie eigene Formen bleiben im Hochformat aufrecht. Nur Zufallsformen und Rechtecke drehen sich passend zum Bildschirm.
