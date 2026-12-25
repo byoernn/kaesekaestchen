@@ -11,7 +11,7 @@ Stand: 25.12.2026
 ## Offene Punkte
 
 
-- [ ] Feld auf kleinen Handys: Mini-Karte bei Punktabstand unter 36 px fehlt noch (Zoom und „Zug bestätigen“ unter 28 px sind da).
+- [x] Feld auf kleinen Handys (25.12.2026): Zoomen und Verschieben mit zwei Fingern, das Feld bleibt im Bild, einmaliger Hinweis bei Punktabstand unter 36 px. Die geplante Mini-Karte entfällt.
 - [ ] Regeln mit Animationen: M1 zeigt die Regeln nur als Text.
 - [x] Test-Deploy auf `https://kaesekaestchen.byoernn.workers.dev` über Workers Builds (22.12.2026). Jeder Push auf `main` deployt. Geprüft: Online-E2E mit zwei Browsern (`BASE=… npm run e2e`), KI-Stufe 4 im Durable Object (Antwort höchstens 1 s einschließlich 600 ms Bedenkzeit).
 - [x] Anmeldung eingeschaltet (22.12.2026): `truegames-id` läuft, Bindung `ID` und `ID_URL` in `wrangler.toml`, Secrets `SESSION_SECRET` und `TG_SALT` gesetzt. Zum Start nur Passkeys.

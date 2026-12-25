@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.13.4 – 25.12.2026
+
+- Zoomen: Die Stelle zwischen den Fingern bleibt dort, und das Feld lässt sich nicht mehr aus dem Bild schieben.
+- Bei engen Feldern sagt das Spiel einmal, dass man mit zwei Fingern zoomen kann. Die Regeln erklären es auch.
+- Formeditor: Schnelles Malen lässt keine Lücken mehr.
+
 ## 0.13.3 – 25.12.2026
 
 - Ein Tipp auf einen Knopf direkt nach einem Wisch auf dem Feld geht nicht mehr verloren, auch im Formeditor.

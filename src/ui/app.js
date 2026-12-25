@@ -8,7 +8,7 @@ import plugin from '../plugin/index.js';
 import { LEVEL_NAMES } from '../ai/ai.js';
 import { validateShape, shapeCells, shapeFromCells } from '../rules/shape.js';
 import { TEMPLATE_IDS, templateShape, randomShape, targetBoxes } from '../shapes/shapes.js';
-import { createBoard, ownTouches } from './board.js';
+import { createBoard, ownTouches, cellsBetween } from './board.js';
 import { store } from './store.js';
 import { createSound } from './sound.js';
 import { icon } from './icons.js';
@@ -588,33 +588,40 @@ function screenEditor() {
     info.textContent = err ? t(`error.${err}`) : t('new.boxes', { count: cells.length });
     saveBtn.disabled = !!err;
   };
-  const cellAt = (ev) => {
+  const pointAt = (ev) => {
     const m = svg.getScreenCTM();
-    if (!m) return -1;
+    if (!m) return null;
     const pt = svg.createSVGPoint();
     pt.x = ev.clientX; pt.y = ev.clientY;
     const p = pt.matrixTransform(m.inverse());
-    const x = Math.floor(p.x), y = Math.floor(p.y);
-    return x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x;
+    return [p.x, p.y];
   };
-  const paint = (i) => {
-    if (i < 0) return;
-    const targets = [i];
-    if (mirror) targets.push(Math.floor(i / N) * N + (N - 1 - (i % N)));
-    for (const k of targets) mode ? on.add(k) : on.delete(k);
+  const inside = ([x, y]) => x >= 0 && y >= 0 && x < N && y < N;
+  let finger = null; // { id, at }: Es malt nur der erste Finger, at ist sein letzter Punkt
+  const paint = (cells) => {
+    for (const [x, y] of cells.filter(inside)) {
+      for (const k of mirror ? [y * N + x, y * N + N - 1 - x] : [y * N + x]) mode ? on.add(k) : on.delete(k);
+    }
     refresh();
   };
   ownTouches(svg);
   svg.addEventListener('pointerdown', (ev) => {
     svg.setPointerCapture(ev.pointerId);
-    const i = cellAt(ev);
-    if (i < 0) return;
-    mode = !on.has(i);
-    paint(i);
+    const at = pointAt(ev);
+    if (finger || !at || !inside(at)) return;
+    finger = { id: ev.pointerId, at };
+    mode = !on.has(Math.floor(at[1]) * N + Math.floor(at[0]));
+    paint(cellsBetween(at, at));
   });
-  svg.addEventListener('pointermove', (ev) => { if (mode !== null) paint(cellAt(ev)); });
-  svg.addEventListener('pointerup', () => { mode = null; });
-  svg.addEventListener('pointercancel', () => { mode = null; });
+  svg.addEventListener('pointermove', (ev) => {
+    const at = finger?.id === ev.pointerId && pointAt(ev);
+    if (!at) return;
+    paint(cellsBetween(finger.at, at));
+    finger.at = at;
+  });
+  const lift = (ev) => { if (finger?.id === ev.pointerId) finger = null; };
+  svg.addEventListener('pointerup', lift);
+  svg.addEventListener('pointercancel', lift);
   saveBtn.addEventListener('click', () => {
     const cells = [...on].map((i) => [i % N, Math.floor(i / N)]);
     const shape = shapeFromCells(cells);
@@ -666,6 +673,8 @@ function loadRoom() {
     return null;
   }
 }
+
+const TIGHT_GAP = 36; // Punktabstand in CSS-Pixeln, unter dem Tippen ungenau wird
 
 function screenGame(remote) {
   if (!remote && !loadRoom()) { location.hash = '#/neu'; return; }
@@ -756,13 +765,13 @@ function screenGame(remote) {
     rememberOnline(r.code, r.mine);
   }
   let toastTimer = null;
-  function showToast(text, color) {
+  function showToast(text, color, ms = 3000) {
     toast.textContent = text;
     toast.style.color = color || '';
     toast.classList.add('show');
     announce(text);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
   }
   function reactions() {
     overlay.replaceChildren(
@@ -1019,6 +1028,11 @@ function screenGame(remote) {
   board.setMarking(settings.marking);
   board.setup(st(), r.seats.map((_, i) => colorOf(i)), names().map(initialOf));
   render();
+  // Enges Feld auf einem Touch-Gerät: einmal pro Gerät sagen, dass Zoomen geht.
+  if (board.gap < TIGHT_GAP && matchMedia('(any-pointer: coarse)').matches && !store.get('zoomTip', false)) {
+    store.set('zoomTip', true);
+    showToast(t('game.zoomTip'), '', 6000);
+  }
   r.pause(false);
   r.start();
 }

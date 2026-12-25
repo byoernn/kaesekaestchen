@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { swipeStart, swipeEdge } from '../src/ui/board.js';
+import { swipeStart, swipeEdge, cellsBetween } from '../src/ui/board.js';
 import { topology } from '../src/rules/topology.js';
 import { shapeFromCells } from '../src/rules/shape.js';
 
@@ -23,4 +23,15 @@ test('Wischen: zu kurz, zu schräg oder aus dem Feld hinaus wählt nichts', () =
 test('Wischen: beginnt nur nahe an einem Punkt', () => {
   assert.deepEqual(swipeStart(topo, 1.2, 0.8), [1, 1]);
   assert.equal(swipeStart(topo, 1.5, 1), null);
+});
+
+test('Malen im Formeditor: ein schneller Finger lässt keine Lücke', () => {
+  assert.deepEqual(cellsBetween([1.5, 1.5], [1.6, 1.4]), [[1, 1]]);
+  assert.deepEqual(cellsBetween([0.5, 0.5], [3.5, 0.5]), [[0, 0], [1, 0], [2, 0], [3, 0]]);
+  for (const [a, b] of [[[0.5, 0.5], [9.5, 9.5]], [[9.1, 2.2], [0.3, 7.9]], [[4.2, 9.9], [4.8, 0.1]]]) {
+    const c = cellsBetween(a, b);
+    assert.deepEqual(c[0], a.map(Math.floor));
+    assert.deepEqual(c.at(-1), b.map(Math.floor));
+    for (let i = 1; i < c.length; i++) assert.equal(Math.abs(c[i][0] - c[i - 1][0]) + Math.abs(c[i][1] - c[i - 1][1]), 1);
+  }
 });

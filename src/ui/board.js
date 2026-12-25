@@ -150,6 +150,20 @@ export function swipeStart(topo, x, y) {
   return best;
 }
 
+/** Kästchen [x, y] auf dem Weg von a nach b (Kommazahlen), lückenlos über Kanten verbunden. Ein schneller Finger meldet nur einzelne Punkte. */
+export function cellsBetween([ax, ay], [bx, by]) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 4));
+  const out = [];
+  for (let k = 0; k <= n; k++) {
+    const x = Math.floor(ax + ((bx - ax) * k) / n), y = Math.floor(ay + ((by - ay) * k) / n);
+    const last = out.at(-1);
+    if (last && last[0] === x && last[1] === y) continue;
+    if (last && last[0] !== x && last[1] !== y) out.push([x, last[1]]); // über Eck: ein Kästchen dazwischen
+    out.push([x, y]);
+  }
+  return out;
+}
+
 /**
  * Zeichenfläche: Der Browser soll aus Berührungen keine eigene Geste machen. Sonst hält er einen schnellen Wisch
  * für Schwung und verschluckt den nächsten Tipp auf einen Knopf. Die Pointer-Ereignisse kommen weiter an.
@@ -197,7 +211,17 @@ export function createBoard(svg, opt) {
   const dotLayer = el('g', { class: 'dots' }, svg);
   const fxLayer = el('g', { class: 'fx' }, svg);
 
+  /** Ausschnitt setzen. Das Feld bleibt immer im Bild: Ist es kleiner als die Anzeige, steht es in der Mitte. */
   function setView(v) {
+    const r = svg.getBoundingClientRect();
+    if (r.width > 0) {
+      const ppu = Math.min(r.width / v.w, r.height / v.h);
+      const keep = (pos, size, shown, from, full) => {
+        const c = shown >= full ? from + full / 2 : Math.max(from + shown / 2, Math.min(from + full - shown / 2, pos + size / 2));
+        return c - size / 2;
+      };
+      v = { ...v, x: keep(v.x, v.w, r.width / ppu, home.x, home.w), y: keep(v.y, v.h, r.height / ppu, home.y, home.h) };
+    }
     view = v;
     svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
     confirmMode = pxPerUnit() < 28;
@@ -409,10 +433,11 @@ export function createBoard(svg, opt) {
       const ppu = Math.min(r.width / pinch.view.w, r.height / pinch.view.h);
       const nw = Math.min(home.w * 1.2, Math.max(2, pinch.view.w * scale));
       const nh = nw * (pinch.view.h / pinch.view.w);
-      const dx = ((a.x + b.x) / 2 - pinch.cx) / ppu;
-      const dy = ((a.y + b.y) / 2 - pinch.cy) / ppu;
-      const cx = pinch.view.x + pinch.view.w / 2 - dx;
-      const cy = pinch.view.y + pinch.view.h / 2 - dy;
+      // Die Stelle zwischen den Fingern bleibt zwischen den Fingern.
+      const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+      const now = Math.min(r.width / nw, r.height / nh);
+      const cx = pinch.view.x + pinch.view.w / 2 + (pinch.cx - mx) / ppu - ((a.x + b.x) / 2 - mx) / now;
+      const cy = pinch.view.y + pinch.view.h / 2 + (pinch.cy - my) / ppu - ((a.y + b.y) / 2 - my) / now;
       setView({ x: cx - nw / 2, y: cy - nh / 2, w: nw, h: nh });
       return;
     }
@@ -516,6 +541,8 @@ export function createBoard(svg, opt) {
     setMarking(m) { marking = m; if (state) draw(); },
     get confirmMode() { return confirmMode; },
     get selection() { return cursor; },
+    /** Punktabstand in CSS-Pixeln. */
+    get gap() { return pxPerUnit(); },
     resetZoom() { if (home) setView(home); },
   };
 }

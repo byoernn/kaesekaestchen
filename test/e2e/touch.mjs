@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { createCore } from 'truegames-core/client';
 import plugin from '../../src/plugin/index.js';
+import { shapeFromCells } from '../../src/rules/shape.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const PORT = 8127;
@@ -239,6 +240,40 @@ try {
       return a.right <= n.left && n.right <= b.left && b.right <= p.getBoundingClientRect().right && n.width > 20;
     })));
     if (shots) await page.screenshot({ path: `${shots}/touch-${name}-vier.png` });
+    // Großes Feld: Hinweis auf das Zoomen genau einmal, Zoom um die Finger, Feld bleibt im Bild.
+    const big = await createCore({ plugin }).createRoom({ options: { shape: shapeFromCells(Array.from({ length: 120 }, (_, i) => [i % 10, Math.floor(i / 10)])), first: 'seat1' }, seats });
+    await page.evaluate((snap) => { localStorage.setItem('kk.v1.local', snap); localStorage.removeItem('kk.v1.zoomTip'); }, JSON.stringify(big.snapshot()));
+    const tip = () => page.evaluate(() => document.querySelector('.toast.show')?.textContent || '');
+    const matrix = () => page.evaluate(() => { const m = document.querySelector('.game svg.board').getScreenCTM(); return { a: m.a, e: m.e, f: m.f }; });
+    await page.reload();
+    await page.waitForSelector('.game svg.board .dot');
+    const m0 = await matrix();
+    check(`${name}: Hinweis auf das Zoomen`, m0.a < 36 && (await tip()).includes('zwei Fingern'), `Abstand ${m0.a.toFixed(1)}`);
+    if (shots) { await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/touch-${name}-gross.png` }); }
+    await page.reload();
+    await page.waitForSelector('.game svg.board .dot');
+    check(`${name}: Hinweis nur einmal`, (await tip()) === '');
+    const bb = await page.locator('.game svg.board').boundingBox();
+    const [fx, fy] = [bb.x + bb.width * 0.4, bb.y + bb.height * 0.45];
+    const spread = (d, dx = 0, dy = 0) => [[fx - d + dx, fy + dy], [fx + d + dx, fy + dy]];
+    await touch('touchStart', [spread(20)[0]]);
+    await touch('touchStart', spread(20));
+    for (let d = 25; d <= 50; d += 5) await touch('touchMove', spread(d));
+    const m1 = await matrix();
+    const under = (m) => [(fx - m.e) / m.a, (fy - m.f) / m.a];
+    check(`${name}: Zoom um die Finger`, m1.a > m0.a * 2 && under(m1).every((v, i) => Math.abs(v - under(m0)[i]) < 0.6), JSON.stringify([m0.a, m1.a, under(m0), under(m1)]));
+    // Weit nach rechts unten und nach links oben schieben: Das Feld füllt weiter den Bildschirm oder steht ganz darin.
+    for (const dir of [1, -1]) {
+      for (let k = 1; k <= 4; k++) await touch('touchMove', spread(50, dir * k * 300, dir * k * 300));
+      const seen = await page.evaluate(() => {
+        const r = document.querySelector('.game svg.board').getBoundingClientRect();
+        const dots = [...document.querySelectorAll('.game svg.board .dot')].map((d) => d.getBoundingClientRect());
+        return dots.filter((d) => d.left >= r.left && d.right <= r.right && d.top >= r.top && d.bottom <= r.bottom).length;
+      });
+      check(`${name}: Feld bleibt im Bild`, seen >= 6, `${seen} Punkte sichtbar`);
+    }
+    await touch('touchEnd', []);
+    check(`${name}: Zoomen setzt nichts`, (await history()).length === 0);
     await page.goto(`http://localhost:${PORT}/#/form`);
     await page.waitForSelector('.editor svg');
     await page.locator('.editor button.primary').scrollIntoViewIfNeeded();
@@ -247,7 +282,7 @@ try {
     const e = await page.locator('.editor svg').boundingBox();
     const y = Math.max(e.y, 0) + Math.min(40, (Math.min(e.y + e.height, viewport.height) - Math.max(e.y, 0)) / 2);
     await touch('touchStart', [[e.x + 20, y]]);
-    for (let i = 1; i <= 12; i++) await touch('touchMove', [[e.x + 20 + i * e.width / 32, y]]);
+    for (let i = 1; i <= 3; i++) await touch('touchMove', [[e.x + 20 + i * e.width / 5, y]]); // schnell: springt über Kästchen hinweg
     await touch('touchEnd', []);
     // Der Hinweis unter der Fläche ändert sich beim Malen und verschiebt den Knopf: Lage erst jetzt messen.
     const save = await page.locator('.editor button.primary').boundingBox();

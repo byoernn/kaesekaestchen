@@ -111,13 +111,13 @@ Ein Strich wird beim Loslassen gesetzt, nicht beim Berühren: Der Finger wählt,
 - Tippen: wählt den nächstgelegenen freien Strich, Vorschau in eigener Farbe, Loslassen setzt.
 - Wischen von Punkt zu Punkt: Beginnt der Finger höchstens 0,4 Strichlängen neben einem Punkt, bestimmt nach 0,4 Strichlängen Weg die Richtung den Strich ab diesem Punkt. Über den Zielpunkt hinaus wischen ist erlaubt. Ist der Strich schon gesetzt oder die Richtung zu schräg (über etwa 35°), setzt das Wischen nichts.
 - Abbrechen: Finger aus dem Feld oder weiter als 1,5 Strichlängen wegziehen, dann loslassen.
-- Zwei Finger: zoomen und verschieben, setzt nie einen Strich, auch nicht mit dem Finger, der danach liegen bleibt. Doppeltipp auf freie Fläche: Zoom zurücksetzen.
+- Zwei Finger: zoomen und verschieben, setzt nie einen Strich, auch nicht mit dem Finger, der danach liegen bleibt. Die Stelle zwischen den Fingern bleibt dort, das Feld lässt sich nicht aus dem Bild schieben. Doppeltipp auf freie Fläche: Zoom zurücksetzen.
 - Aussetzen (nur ohne Zugzwang) über den Knopf, mit kurzer Rückfrage, damit es nicht versehentlich passiert.
 
 **Zielgrößen**
 
 - Trefferzone eines Strichs ist die Raute zwischen seinen Punkten und den Mitten der angrenzenden Kästchen.
-- Punktabstand unter 36 CSS-Pixel: Feld startet gezoomt mit Mini-Karte. Unter 28 px schaltet sich „Zug bestätigen“ ein (Tippen wählt, Haken setzt). Die Einstellung gilt pro Gerät.
+- Punktabstand unter 36 CSS-Pixel: Auf Touch-Geräten erscheint einmal pro Gerät der Hinweis auf das Zoomen. Unter 28 px schaltet sich „Zug bestätigen“ ein (Tippen wählt, Haken setzt). Die Einstellung gilt pro Gerät.
 
 **Technik:** Pointer Events mit `touch-action: none`, läuft so auch in der Android-WebView. Vibration beim Setzen (10 ms), stärker beim Kästchen und mit der Kette, eigenes Muster am Ende; abschaltbar.
 
