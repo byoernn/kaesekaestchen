@@ -96,7 +96,7 @@ Vorbelegt: „Hier“ und „KI Stufe 2“. Mit + und − ändert man die Zahl d
 - Partieende: Das Feld bleibt 1,5 s sichtbar, die Kästchen des Siegers hüpfen nacheinander, der Rest verblasst kurz. Danach erscheint das Ergebnis, ein Sieg mit Stempel.
 - Klänge (Schalter „Klänge“, Standard an): Stift beim Strich, gezupfter Ton beim Kästchen, je Kästchen einer Kette eine Stufe höher, eigene Tonfolge für Sieg, Niederlage und Gleichstand. Alles entsteht im Browser (`src/ui/sound.js`).
 - Papier mit Licht von links oben und feiner Körnung (`public/grain.svg`). Striche bestehen aus zwei leicht versetzten Linien, so wechselt die Dicke wie bei Tinte. Ein Stift in der Farbe der Person fährt jeden neuen Strich entlang.
-- Form passend drehen: Passt sie mit vertauschten Achsen mindestens 10 % größer ins Feld, zeigt das Spiel sie so. Nur die Anzeige ändert sich, Strich-Nummern und Spielstand bleiben gleich. Beim Drehen des Handys wird neu entschieden.
+- Form passend drehen: Passt sie mit vertauschten Achsen mindestens 10 % größer ins Feld, zeigt das Spiel sie so. Das gilt nur für Zufallsformen, die Tagesaufgabe und Rechtecke; Vorlagen wie das Herz und eigene Formen bleiben aufrecht. Nur die Anzeige ändert sich, Strich-Nummern und Spielstand bleiben gleich. Beim Drehen des Handys wird neu entschieden.
 - Querformat bis 500 px Höhe: Namen, Status und Knöpfe stehen links, das Feld nutzt die volle Höhe.
 - Start: Ein kleines Feld spielt sich von selbst (`src/ui/demo.js`), bei „Weniger Bewegung“ steht es still.
 - Eingabefelder, Häkchen und Bildzeichen sind im Heftstil gezeichnet (`src/ui/icons.js`), ohne Emoji.

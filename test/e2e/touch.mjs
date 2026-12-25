@@ -147,6 +147,19 @@ try {
     check(`${name}: Form passend gedreht, Tipp trifft`, view.tall === (view.h > view.w) && (await history()).at(-1) === view.i, JSON.stringify(view));
     if (shots) { await page.waitForTimeout(130); await page.screenshot({ path: `${shots}/touch-${name}-rechteck.png` }); }
 
+    // Formen mit Oben und Unten bleiben aufrecht: Das Herz liegt nie auf der Seite.
+    await page.evaluate(() => localStorage.removeItem('kk.v1.local'));
+    await page.reload();
+    await page.goto(`http://localhost:${PORT}/#/neu`);
+    await page.locator('button.chip:has-text("Herz")').tap();
+    await page.locator('.footer .btn.primary').tap();
+    await page.waitForSelector('.game svg.board .dot');
+    check(`${name}: Herz bleibt aufrecht`, await page.evaluate(() => {
+      const { w, h } = JSON.parse(localStorage.getItem('kk.v1.local')).options.shape;
+      const v = document.querySelector('.game svg.board').viewBox.baseVal;
+      return w !== h && Math.abs(v.width - v.height - (w - h)) < 0.01;
+    }));
+
     // Neue Partie: „Los geht's“ ist ohne Scrollen sichtbar, Regeln sind eingeklappt.
     await page.reload();
     await page.goto(`http://localhost:${PORT}/#/neu`);

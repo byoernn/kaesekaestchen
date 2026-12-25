@@ -130,6 +130,7 @@ function distToSegment(px, py, e) {
  * @param {object} opt
  * @param {(edge:number)=>void} opt.onMove Strich setzen
  * @param {()=>boolean} opt.canMove darf gerade ein Mensch an diesem Gerät ziehen?
+ * @param {()=>boolean} [opt.canTurn] darf die Form gedreht angezeigt werden? Standard ja
  * @param {(state:object)=>void} [opt.onSelect] Auswahl geändert (für „Zug bestätigen“)
  */
 // Wischen von Punkt zu Punkt, Maße in Strichlängen.
@@ -207,7 +208,7 @@ export function createBoard(svg, opt) {
   function shouldTurn() {
     const r = svg.getBoundingClientRect();
     const fit = (w, h) => Math.min(r.width / (w + PAD * 2), r.height / (h + PAD * 2));
-    return r.width > 0 && fit(base.h, base.w) > fit(base.w, base.h) * 1.1;
+    return r.width > 0 && opt.canTurn?.() !== false && fit(base.h, base.w) > fit(base.w, base.h) * 1.1;
   }
 
   /** Ausrichtung wählen: Passt die Form mit vertauschten Achsen spürbar größer ins Feld, wird sie so gezeigt. */

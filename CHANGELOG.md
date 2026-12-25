@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.13.1 – 25.12.2026
+
+- Herz, Pfeil und andere Vorlagen sowie eigene Formen bleiben im Hochformat aufrecht. Nur Zufallsformen und Rechtecke drehen sich passend zum Bildschirm.
+- Kern v0.8.1.
+
 ## 0.13.0 – 25.12.2026
 
 - Tagesaufgabe: jeden Tag eine Form, für alle gleich, gegen „Kettenkenner“. Bestwert des Tages, Serie in Tagen, Ergebnis zum Teilen. Ohne Server, alles entsteht aus dem Datum.

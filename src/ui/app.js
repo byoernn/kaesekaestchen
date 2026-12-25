@@ -704,6 +704,11 @@ function screenGame(remote) {
     canMove: () => !r.result && isHuman(st().turn) && (!online || r.online),
     onMove: (edge) => r.move(st().turn, { e: edge }),
     onSelect: () => renderActions(),
+    // Herz, Pfeil oder eigene Zeichnungen haben ein Oben: nur Zufallsformen und volle Rechtecke drehen.
+    canTurn: () => {
+      const o = online ? r.info().options : r.match.options;
+      return ['random', 'daily'].includes(o.source) || shapeCells(o.shape).length === o.shape.w * o.shape.h;
+    },
   });
 
   const offs = [
