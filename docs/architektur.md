@@ -50,7 +50,7 @@ Käsekästchen ist ein offline spielbares Web-Spiel in Karopapier-Optik für bel
 | Texte | `src/i18n/` | `de.json`, `en.json` |
 | Plugin | `src/plugin/` | Plugin für den Kern |
 | Worker | `src/worker.js` | Kern plus Plugin |
-| Assets | `public/` | Schriften (WOFF2), Icons, Service Worker (cache-first; nach einem Update lädt `app.js` einmal neu, nur auf Seiten ohne laufenden Zustand) |
+| Assets | `public/` | Schriften (WOFF2), Icons, Service Worker (cache-first; nach einem Update lädt `app.js` einmal neu, nur auf Seiten ohne laufenden Zustand). Er übernimmt eine Version nur, wenn jede Datei zu ihrem Fingerabdruck passt. `tools/assemble.mjs` schreibt die Fingerabdrücke in `dist/sw.js` (Regel: `truegames-core/docs/versionen.md`) |
 
 Zustand und Speicher auf dem Gerät: siehe [spiel.md](spiel.md), Kapitel 6.
 

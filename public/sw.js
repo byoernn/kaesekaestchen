@@ -11,8 +11,30 @@ const FILES = [
   'vendor/truegames-core/client/ai-worker.js', 'vendor/truegames-core/client/emitter.js', 'vendor/truegames-core/client/remote-room.js', 'vendor/truegames-core/client/auth.js', 'vendor/truegames-core/client/diag.js', 'vendor/truegames-core/client/files.js',
   'vendor/truegames-core/shared/engine.js', 'vendor/truegames-core/shared/rng.js', 'vendor/truegames-core/shared/names.js', 'vendor/truegames-core/shared/protocol.js', 'vendor/truegames-core/shared/crypto.js', 'vendor/truegames-core/shared/diag.js',
 ];
+// Fingerabdrücke der Dateien, tools/assemble.mjs füllt sie in dist/sw.js
+const HASHES = {};
+
+// Kurz nach einem Deploy liefert Cloudflare einzelne Dateien noch in der alten Fassung. Darum zählt nur eine Datei mit
+// passendem Fingerabdruck. Passt sie nach drei Versuchen nicht, scheitert die Installation, und die bisherige Version bleibt.
+// Der Browser versucht es beim nächsten Prüfen auf Updates neu.
+async function load(file, tries = 3) {
+  // cache: 'reload' umgeht den Browser-Cache
+  const res = await fetch(new Request(file, { cache: 'reload' }));
+  if (res.ok) {
+    const sum = await crypto.subtle.digest('SHA-256', await res.clone().arrayBuffer());
+    const hex = [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (HASHES[file] && hex.startsWith(HASHES[file])) return res;
+  }
+  if (tries <= 1) throw new Error('Falsche Fassung: ' + file);
+  await new Promise((r) => setTimeout(r, 1500));
+  return load(file, tries - 1);
+}
+
+// Erst alle Dateien prüfen, dann speichern
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all(FILES.map(async (f) => [f, await load(f)]))
+    .then((list) => caches.open(CACHE).then((c) => Promise.all(list.map(([f, res]) => c.put(f, res)))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
