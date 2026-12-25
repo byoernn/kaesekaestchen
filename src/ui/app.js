@@ -8,7 +8,7 @@ import plugin from '../plugin/index.js';
 import { LEVEL_NAMES } from '../ai/ai.js';
 import { validateShape, shapeCells, shapeFromCells } from '../rules/shape.js';
 import { TEMPLATE_IDS, templateShape, randomShape, targetBoxes } from '../shapes/shapes.js';
-import { createBoard } from './board.js';
+import { createBoard, ownTouches } from './board.js';
 import { store } from './store.js';
 import { createSound } from './sound.js';
 import { icon } from './icons.js';
@@ -604,6 +604,7 @@ function screenEditor() {
     for (const k of targets) mode ? on.add(k) : on.delete(k);
     refresh();
   };
+  ownTouches(svg);
   svg.addEventListener('pointerdown', (ev) => {
     svg.setPointerCapture(ev.pointerId);
     const i = cellAt(ev);
@@ -840,15 +841,16 @@ function screenGame(remote) {
 
   function renderPlayers() {
     const sc = scores(st());
+    players.classList.toggle('duo', st().order.length <= 2);
     players.replaceChildren(
       ...st().order.map((s) =>
         h('div', {
-          class: `player${!r.result && s === st().turn ? ' turn' : ''}${st().out.includes(s) ? ' out' : ''}`,
+          class: `player${!r.result && s === st().turn ? ' turn' : ''}${st().out.includes(s) ? ' out' : ''}${r.seats[s].kind === 'ai' ? ' ai' : ''}`,
           style: `color:${colorOf(s)}`,
           title: t('game.score', { count: sc[s] }),
         },
           h('span', { class: 'swatch' }, '●'),
-          h('span', {}, names()[s]),
+          h('span', { class: 'name' }, names()[s]),
           h('b', { 'aria-label': t('game.score', { count: sc[s] }) }, sc[s]),
         ),
       ),

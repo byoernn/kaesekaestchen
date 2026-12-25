@@ -150,6 +150,18 @@ export function swipeStart(topo, x, y) {
   return best;
 }
 
+/**
+ * Zeichenfläche: Der Browser soll aus Berührungen keine eigene Geste machen. Sonst hält er einen schnellen Wisch
+ * für Schwung und verschluckt den nächsten Tipp auf einen Knopf. Die Pointer-Ereignisse kommen weiter an.
+ */
+export function ownTouches(el) {
+  el.addEventListener('touchstart', (ev) => {
+    if (ev.cancelable) ev.preventDefault();
+    // Der Browser nimmt den Fokus jetzt nicht mehr selbst weg: Bildschirmtastatur schließen.
+    if (document.activeElement?.matches('input')) document.activeElement.blur();
+  }, { passive: false });
+}
+
 /** Strich vom Punkt `dot` in Richtung des Fingers. -1: zu kurz, zu schräg oder dort gibt es keinen Strich. */
 export function swipeEdge(topo, [px, py], x, y) {
   const dx = x - px, dy = y - py;
@@ -361,6 +373,7 @@ export function createBoard(svg, opt) {
     return best;
   }
 
+  ownTouches(svg);
   svg.addEventListener('pointerdown', (ev) => {
     svg.setPointerCapture(ev.pointerId);
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });

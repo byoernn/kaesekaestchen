@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.13.3 – 25.12.2026
+
+- Ein Tipp auf einen Knopf direkt nach einem Wisch auf dem Feld geht nicht mehr verloren, auch im Formeditor.
+- Kopfzeile: Lange Namen werden gekürzt, statt den eigenen Namen oder den Punktestand aus dem Bild zu schieben.
+
 ## 0.13.2 – 25.12.2026
 
 - Eine laufende Partie übersteht jetzt auch ein Update, das die Regeln ändert, lokal und online.

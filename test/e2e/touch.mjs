@@ -2,6 +2,8 @@
 // dazu die Rückfrage, bevor eine neue lokale Partie die laufende ersetzt.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { createCore } from 'truegames-core/client';
+import plugin from '../../src/plugin/index.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const PORT = 8127;
@@ -188,6 +190,71 @@ try {
     await page.evaluate(() => { window.invalid = 0; document.querySelector('.code-input').addEventListener('invalid', () => { window.invalid++; }); });
     await page.locator('.code-input + button').tap();
     check(`${name}: falscher Code meldet sich`, await page.evaluate(() => window.invalid === 1));
+    // Tipp direkt nach einem Wisch: Der Knopf muss reagieren, im Spiel und im Formeditor.
+    const swipeThenTap = async (area, button) => {
+      const a = await page.locator(area).boundingBox();
+      const k = await page.locator(button).boundingBox();
+      const y = a.y + a.height - 12;
+      await touch('touchStart', [[a.x + 20, y]]);
+      for (let i = 1; i <= 5; i++) await touch('touchMove', [[a.x + 20 + i * 20, y]]);
+      await touch('touchEnd', []);
+      await touch('touchStart', [[k.x + k.width / 2, k.y + k.height / 2]]);
+      await touch('touchEnd', []);
+    };
+    await page.evaluate(() => localStorage.removeItem('kk.v1.local'));
+    await page.goto(`http://localhost:${PORT}/#/`);
+    await page.reload();
+    await page.locator('#daily').tap();
+    await page.waitForSelector('.game svg.board .dot');
+    // Kopfzeile mit dem langen Namen „KI Kettenkenner“: nichts ragt hinaus, der eigene Name ist ganz zu lesen.
+    const head = await page.evaluate(() => {
+      const row = document.querySelector('.players');
+      const r = row.getBoundingClientRect();
+      const inside = [...row.querySelectorAll('.player, .player b')].every((e) => { const q = e.getBoundingClientRect(); return q.left >= r.left - 0.5 && q.right <= r.right + 0.5; });
+      const own = row.querySelector('.player:not(.ai) .name');
+      const text = document.createRange();
+      if (own) text.selectNodeContents(own);
+      return { inside, own: !!own && text.getBoundingClientRect().width <= own.getBoundingClientRect().width + 0.01, breite: row.clientWidth, inhalt: row.scrollWidth };
+    });
+    check(`${name}: Kopfzeile passt`, head.inside && head.own && head.inhalt <= head.breite, JSON.stringify(head));
+    if (shots) await page.screenshot({ path: `${shots}/touch-${name}-kopf.png` });
+    await page.evaluate(() => {
+      window.clicks = 0;
+      const b = document.querySelector('.game .bar > button:last-child');
+      b.id = 'menu-test';
+      b.addEventListener('click', (e) => { window.clicks++; e.stopImmediatePropagation(); }, true);
+    });
+    for (let i = 0; i < 5; i++) { await swipeThenTap('.game svg.board', '#menu-test'); await page.waitForTimeout(400); }
+    const clicks = await page.evaluate(() => window.clicks);
+    check(`${name}: Tipp nach Wisch im Spiel`, clicks === 5, `${clicks} von 5`);
+    // Vier Personen: Die Zeile scrollt, Name und Punktestand überlagern sich nicht.
+    const { shape } = await page.evaluate(() => JSON.parse(localStorage.getItem('kk.v1.local')).options);
+    const seats = ['Mia', 'Alexander-Paul', 'KI Kettenkenner', 'KI Rechenmeister'].map((n, i) => (i < 2 ? { kind: 'here', name: n } : { kind: 'ai', name: n, level: i + 1 }));
+    const four = await createCore({ plugin }).createRoom({ options: { shape, first: 'seat1' }, seats });
+    await page.evaluate((snap) => localStorage.setItem('kk.v1.local', snap), JSON.stringify(four.snapshot()));
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('.players .player').length === 4);
+    check(`${name}: vier Personen ohne Überlagerung`, await page.evaluate(() => [...document.querySelectorAll('.players .player')].every((p) => {
+      const [a, n, b] = ['.swatch', '.name', 'b'].map((q) => p.querySelector(q).getBoundingClientRect());
+      return a.right <= n.left && n.right <= b.left && b.right <= p.getBoundingClientRect().right && n.width > 20;
+    })));
+    if (shots) await page.screenshot({ path: `${shots}/touch-${name}-vier.png` });
+    await page.goto(`http://localhost:${PORT}/#/form`);
+    await page.waitForSelector('.editor svg');
+    await page.locator('.editor button.primary').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    // Malen im sichtbaren Teil der Fläche, dann sofort „Speichern“.
+    const e = await page.locator('.editor svg').boundingBox();
+    const y = Math.max(e.y, 0) + Math.min(40, (Math.min(e.y + e.height, viewport.height) - Math.max(e.y, 0)) / 2);
+    await touch('touchStart', [[e.x + 20, y]]);
+    for (let i = 1; i <= 12; i++) await touch('touchMove', [[e.x + 20 + i * e.width / 32, y]]);
+    await touch('touchEnd', []);
+    // Der Hinweis unter der Fläche ändert sich beim Malen und verschiebt den Knopf: Lage erst jetzt messen.
+    const save = await page.locator('.editor button.primary').boundingBox();
+    const enabled = await page.locator('.editor button.primary').isEnabled();
+    await touch('touchStart', [[save.x + save.width / 2, save.y + save.height / 2]]);
+    await touch('touchEnd', []);
+    check(`${name}: Tipp nach dem Malen im Formeditor`, enabled && await page.waitForFunction(() => location.hash === '#/neu', null, { timeout: 1500 }).then(() => true, () => false), enabled ? '' : 'Knopf gesperrt');
     check(`${name}: keine Fehler`, errors.length === 0, errors.join(' | '));
     await ctx.close();
   }));
