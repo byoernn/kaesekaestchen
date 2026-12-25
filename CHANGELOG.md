@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.13.0 – 25.12.2026
+
+- Tagesaufgabe: jeden Tag eine Form, für alle gleich, gegen „Kettenkenner“. Bestwert des Tages, Serie in Tagen, Ergebnis zum Teilen. Ohne Server, alles entsteht aus dem Datum.
+- KI Stufe 3 sucht mit fester Knotenzahl statt nach der Uhr und zieht so auf jedem Gerät gleich. Die Stärke bleibt (79 % gegen Stufe 2).
+- Start: „Regeln“ und „Info“ stehen nebeneinander.
+
 ## 0.12.0 – 24.12.2026
 
 - Ein Stift in der Farbe der Person zeichnet jeden Strich. Tinte mit wechselnder Dicke, Papier mit Körnung und Licht.

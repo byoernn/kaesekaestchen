@@ -1,6 +1,6 @@
 # Käsekästchen – Spielbeschreibung
 
-Stand: 24.12.2026 · Status: abgenommen (M0) · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 25.12.2026 · Status: abgenommen (M0) · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Käsekästchen ist das erste Spiel auf dem TrueGames CoreService. Es ist ein offline spielbares Web-Spiel in Karopapier-Optik für beliebig viele Personen auf frei geformten Feldern. Diese Datei beschreibt das Spiel. Die Architektur des Spiels steht in [architektur.md](architektur.md). Kern, Anmeldung und Protokoll beschreibt die [Architektur von truegames-core](https://github.com/byoernn/truegames-core/blob/main/docs/architektur.md).
 
@@ -56,7 +56,7 @@ Es gibt nur einen Weg, eine Partie anzulegen: „Neue Partie“. Jeder Sitz beko
 
 | Bildschirm | Route | Inhalt |
 | --- | --- | --- |
-| Start | `#/` | Sofort spielen (Zufallsform gegen die zuletzt gewählte KI-Stufe) · Neue Partie · Meine Partien („Du bist dran“) · Mit Code beitreten · Rätsel (ab M7) · Regeln · Info |
+| Start | `#/` | Sofort spielen (Zufallsform gegen die zuletzt gewählte KI-Stufe) · Tagesaufgabe mit Bestwert und Serie · Neue Partie · Meine Partien („Du bist dran“) · Mit Code beitreten · Rätsel (ab M7) · Regeln · Info |
 | Neue Partie | `#/neu` | Form (Vorlagen, Zufall, Zeichnen) mit Vorschau, Größe; darunter Sitzliste mit Farbe und Typ; Regeln eingeklappt mit Kurzfassung; „Los geht's“ bleibt unten sichtbar |
 | Form zeichnen | `#/form` | Karopapier, Blöcke setzen und radieren, spiegeln, unter eigenem Namen speichern |
 | Lobby (nur online) | `#/p/CODE` | Code groß, Link teilen, QR-Code (lokal erzeugt), Sitze füllen sich, Start durch Gastgeber |
@@ -194,6 +194,8 @@ Namen pro Partie: Jede Person gibt für jede Partie einen Namen ein, auch Gäste
 | `kk.v1.lang` | Gewählte Sprache |
 | `kk.v1.shapes` | Eigene Formen |
 | `kk.v1.stats` | Höchste besiegte KI-Stufe, Zahlen, Zeitpunkte der Erfolge |
+| `kk.v1.daily` | Tagesaufgabe: letzter Tag, Bestwert, Kästchen der Form, Serie |
+| `kk.v1.dailyTry` | Zähler der Versuche, damit jeder als eigene Partie zählt |
 | `kk.v1.puzzles` | Ab M7: gelöste Rätsel |
 | `truegames.progress` | Fortschritt für die TrueGames-App |
 
@@ -342,12 +344,12 @@ Die Hefte führen die Strategie Schritt für Schritt ein. Jedes Heft beginnt mit
 - Stufe 4 hat eine eigene Schnittstelle `solve(state)`, die den besten Zug und das sichere Ergebnis liefert.
 - Der Formgenerator und die Formprüfung sind eigenständige Module.
 
-## 10. Vorschlag: Tagesaufgabe
+## 10. Tagesaufgabe
 
-Nicht umgesetzt, nicht entschieden. Skizze für den Inhaber.
-
-- **Idee:** Jeden Tag eine Form, für alle gleich, allein gegen „Kettenkenner“ mit Standardregeln. Ziel: möglichst viele Kästchen.
-- **Ohne Server:** Form, Beginn und Zufall der KI entstehen aus dem Datum (`randomShape(24, Tag)`, `rng(Tag)`). Stufe 3 läuft mit fester Knotenzahl statt Zeitlimit, damit sie auf jedem Gerät gleich zieht.
-- **Anreiz:** Bestwert des Tages, Serie in Tagen, Ergebnis als Text zum Teilen. Ein ausgelassener Tag setzt die Serie zurück, mehr nicht: keine Erinnerungen, keine Käufe.
-- **Speicher:** neuer Schlüssel `kk.v1.daily` mit `{ day, best, streak }`.
-- **Aufwand:** klein bis mittel. Vorher zu klären: Datumsgrenze (Vorschlag: Mitternacht Ortszeit) und ob ein Versuch pro Tag zählt oder der beste.
+- **Aufgabe:** jeden Tag eine Form mit rund 24 Kästchen, für alle gleich, allein gegen „Kettenkenner“ mit Standardregeln. Ziel: möglichst viele Kästchen. Einstieg über „Tagesaufgabe“ auf dem Start.
+- **Ohne Server:** Form, Beginn und Zufall der KI entstehen aus dem Datum (`src/ui/daily.js`). Gleiche Züge ergeben auf jedem Gerät dieselbe Partie. Dafür sucht Stufe 3 mit fester Knotenzahl; das Zeitlimit ist nur Notbremse.
+- **Tag:** wechselt um Mitternacht Ortszeit. Eine Partie zählt für den Tag, an dem sie begonnen hat.
+- **Versuche:** beliebig viele, der beste zählt. Aufgeben zählt nicht. Rückgängig ist aus.
+- **Serie:** Tage in Folge mit einer beendeten Aufgabe. Ein ausgelassener Tag setzt sie zurück, mehr nicht: keine Erinnerungen, keine Käufe.
+- **Teilen:** Text mit Tag, Bestwert, Serie und Adresse des Spiels, über das Teilen-Menü oder die Zwischenablage. Keine Namen.
+- **Regel für Änderungen:** Wer Formgenerator, Zufall oder Stufe 3 ändert, ändert die Aufgabe des Tages. Geräte mit alter und neuer Version haben dann bis zum Update verschiedene Aufgaben.

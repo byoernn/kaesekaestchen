@@ -13,6 +13,7 @@ import { store } from './store.js';
 import { createSound } from './sound.js';
 import { icon } from './icons.js';
 import { startDemo } from './demo.js';
+import { dayKey, daySeed, dailyShape, recordDaily, dailyToday, DAILY_LEVEL } from './daily.js';
 import { cleanName, initialOf } from './names.js';
 import { emptyStats, newTrack, trackMove, finish, progressFile, ACHIEVEMENTS } from './progress.js';
 import { topology } from '../rules/topology.js';
@@ -162,11 +163,13 @@ function screenStart() {
       h('div', { class: 'stack' },
         running && h('a', { class: 'btn primary', href: '#/spiel' }, t('start.continue')),
         h('button', { class: running ? 'btn' : 'btn primary', type: 'button', id: 'quick', onclick: quickPlay }, t('start.quick')),
+        dailyButton(),
         h('a', { class: 'btn', href: '#/neu' }, t('start.new')),
         h('a', { class: 'btn', href: '#/partien' }, t('start.games')),
         joinByCode(),
-        h('a', { class: 'btn', href: '#/regeln' }, t('start.rules')),
-        h('a', { class: 'btn', href: '#/info' }, t('start.info')),
+        h('div', { class: 'row pair' },
+          h('a', { class: 'btn', href: '#/regeln' }, t('start.rules')),
+          h('a', { class: 'btn', href: '#/info' }, t('start.info'))),
       ),
       h('div', { class: 'demo' }, demo),
       accountRow(),
@@ -175,6 +178,40 @@ function screenStart() {
     ),
   );
   startDemo(demo, { colors: [colorOf(0), colorOf(1)], calm: calm.matches });
+}
+
+// ---------- Tagesaufgabe ----------
+
+function dailyButton() {
+  const now = dailyToday(store.get('daily', null), dayKey());
+  const info = [
+    now.best === null ? t('daily.hint', { name: aiName(DAILY_LEVEL) }) : t('daily.best', { best: now.best, total: now.total }),
+    now.streak > 0 && t('daily.streak', { count: now.streak }),
+  ].filter(Boolean).join(' · ');
+  return h('button', { class: 'btn two', type: 'button', id: 'daily', onclick: async (ev) => {
+    const b = ev.currentTarget;
+    b.disabled = true;
+    // Läuft die heutige Aufgabe schon, geht es dort weiter.
+    const cur = loadRoom();
+    if (cur && !cur.result && cur.match.options.daily === dayKey()) location.hash = '#/spiel';
+    else await startDaily();
+    b.disabled = false;
+  } }, h('span', {}, t('daily.title')), h('span', { class: 'small' }, info));
+}
+
+/** Aufgabe von heute beginnen: Form, Beginn und Zufall der KI kommen aus dem Datum. */
+async function startDaily() {
+  const day = dayKey();
+  const d = newDraft();
+  await startFromDraft(dailyShape(day), {
+    ...d, source: 'daily', daily: day, startSeed: daySeed(day), zugzwang: true, border: true, undo: false, first: 'random', size: 'normal',
+    seats: [d.seats[0], { kind: 'ai', level: DAILY_LEVEL }],
+  });
+}
+
+function dayLabel(day) {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Intl.DateTimeFormat(currentLang(), { day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d, 12));
 }
 
 /** „Sofort spielen“: Zufallsform gegen eine KI mit Standardregeln, Stufe wie zuletzt gewählt. */
@@ -483,7 +520,7 @@ function screenNew() {
 
 async function startFromDraft(shape, d = draft) {
   const seats = [];
-  const err = (code) => { document.getElementById('name-error').textContent = t(`error.${code}`); };
+  const err = (code) => { const el = document.getElementById('name-error'); if (el) el.textContent = t(`error.${code}`); else announce(t(`error.${code}`)); };
   for (const s of d.seats) {
     if (s.kind === 'invite') { seats.push({ kind: 'invite' }); continue; }
     const name = s.kind === 'ai' ? aiName(s.level) : cleanName(s.name);
@@ -505,11 +542,13 @@ async function startFromDraft(shape, d = draft) {
   }
   settings.names = seats.filter((s) => s.kind === 'here').map((s) => s.name);
   const ais = seats.filter((s) => s.kind === 'ai');
-  if (ais.length) settings.level = ais[0].level;
+  if (ais.length && !d.daily) settings.level = ais[0].level;
   store.set('settings', settings);
   try {
     room?.close();
-    room = await core.createRoom({ options: { shape, zugzwang: d.zugzwang, border: d.border !== false, undo: d.undo, first: d.first === 'seat1' ? 'seat1' : 'random', source: d.source, size: d.size }, seats });
+    room = await core.createRoom({ options: { shape, zugzwang: d.zugzwang, border: d.border !== false, undo: d.undo, first: d.first === 'seat1' ? 'seat1' : 'random', source: d.source, size: d.size, daily: d.daily }, seats, seed: d.startSeed });
+    // Zähler der Versuche: Jeder Versuch ist für Zahlen und Erfolge eine eigene Partie.
+    if (d.daily) store.set('dailyTry', store.get('dailyTry', 0) + 1);
   } catch (e) {
     return err(e.code || 'network');
   }
@@ -653,7 +692,8 @@ function screenGame(remote) {
   let chain = { seat: -1, n: 0 }; // Kästchen in Folge
   let bump = { seat: -1, t: 0 };
   if (!online) r.aiDelay = AI_DELAY;
-  const gameId = online ? `o${r.code}` : `l${r.match.seed}`;
+  const daily = online ? null : r.match.options.daily;
+  const gameId = online ? `o${r.code}` : daily ? `d${daily}-${store.get('dailyTry', 0)}` : `l${r.match.seed}`;
   const track = loadTrack(gameId);
   let before = structuredClone(st());
   let fresh = null; // neu erreichte Erfolge dieser Partie
@@ -741,6 +781,29 @@ function screenGame(remote) {
       scores: sc, ranking: res.ranking, source: o.source, online, undo: track.undo,
     });
     saveStats(stats);
+    // Aufgegeben zählt nicht für die Tagesaufgabe.
+    if (daily && !st().out.length) store.set('daily', recordDaily(store.get('daily', null), daily, sc[hereSeats()[0]], st().boxes.length));
+  }
+  /** Zeilen zur Tagesaufgabe im Ergebnis. */
+  function dailyResult() {
+    const mine = scores(st())[hereSeats()[0]], total = st().boxes.length;
+    const saved = store.get('daily', null);
+    const now = saved?.day === daily ? saved : null;
+    const share = async (ev) => {
+      const button = ev.currentTarget;
+      const text = [t('daily.share', { day: dayLabel(daily), best: now?.best ?? mine, total }), now?.streak > 1 && t('daily.streak', { count: now.streak })].filter(Boolean).join(' · ');
+      const url = location.origin + location.pathname;
+      try {
+        if (navigator.share) await navigator.share({ title: t('app.title'), text, url });
+        else { await navigator.clipboard.writeText(`${text} ${url}`); button.textContent = t('daily.copied'); }
+      } catch { /* abgebrochen */ }
+    };
+    return [
+      h('p', { class: 'daily-line' }, h('b', {}, `${t('daily.title')}, ${dayLabel(daily)}`), h('br'),
+        [now && t('daily.best', { best: now.best, total }), now && t('daily.streak', { count: now.streak })].filter(Boolean).join(' · ')),
+      h('button', { class: 'btn primary', type: 'button', onclick: async () => { leave(); await startDaily(); screenGame(); } }, t(daily === dayKey() ? 'daily.again' : 'daily.new')),
+      now && h('button', { class: 'btn', type: 'button', id: 'daily-share', onclick: share }, t('daily.shareButton')),
+    ];
   }
   const leave = () => { r.pause(true); clearTimeout(resultTimer); offs.forEach((off) => off()); removeEventListener('hashchange', leave); };
   addEventListener('hashchange', leave);
@@ -869,12 +932,14 @@ function screenGame(remote) {
           h('p', { class: 'muted' }, t(`result.${res.reason}`)),
           ...rows,
           ...achieved,
-          !online && h('button', { class: 'btn primary', type: 'button', onclick: () => rematch(false) }, t('result.rematch')),
-          !online && h('button', { class: 'btn', type: 'button', onclick: () => rematch(true) }, t('result.rematch.same')),
+          ...(daily ? dailyResult() : []),
+          !online && !daily && h('button', { class: 'btn primary', type: 'button', onclick: () => rematch(false) }, t('result.rematch')),
+          !online && !daily && h('button', { class: 'btn', type: 'button', onclick: () => rematch(true) }, t('result.rematch.same')),
           ...rematchButtons,
           online && h('a', { class: 'btn', href: '#/neu' }, t('start.new')),
-          h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('result.view')),
-          h('a', { class: 'btn', href: '#/' }, t('game.quit')),
+          h('div', { class: 'row pair' },
+            h('button', { class: 'btn', type: 'button', onclick: () => overlay.replaceChildren() }, t('result.view')),
+            h('a', { class: 'btn', href: '#/' }, t('game.quit'))),
         ),
       ),
     );

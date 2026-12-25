@@ -80,6 +80,10 @@ export function leading(state, seat) {
 const FROZEN_CLOCK = globalThis.navigator?.userAgent === 'Cloudflare-Workers';
 const nodeCap = (ms, perMs) => (FROZEN_CLOCK ? Math.floor(ms * perMs) : Infinity);
 
+// Stufe 3 sucht mit fester Knotenzahl statt nach der Uhr: So zieht sie auf jedem Gerät gleich (Tagesaufgabe).
+// 99 % der Suchen brauchen weniger; das Zeitlimit bleibt nur als Notbremse.
+const LEVEL3_NODES = 12000;
+
 export function choose(state, seat, level, { rng, budgetMs }) {
   const { closing, safe, giving, topo } = classify(state);
   const canPass = !state.zugzwang;
@@ -100,7 +104,7 @@ export function choose(state, seat, level, { rng, budgetMs }) {
     if (m) return m;
   }
   if (level >= 3) {
-    return chooseChains(state, seat, { rng, budgetMs: Math.max(20, budget - (Date.now() - t0)), maxNodes: nodeCap(budget * 0.4, 40), classified: { closing, safe, giving, topo }, maxSafe: level >= 4 ? 40 : 14 });
+    return chooseChains(state, seat, { rng, budgetMs: Math.max(20, budget - (Date.now() - t0)), maxNodes: level >= 4 ? nodeCap(budget * 0.4, 40) : Math.min(LEVEL3_NODES, nodeCap(budget * 0.4, 40)), classified: { closing, safe, giving, topo }, maxSafe: level >= 4 ? 40 : 14 });
   }
   // Stufe 2: Sammler
   if (closing.length) return { e: pick(closing, rng) };

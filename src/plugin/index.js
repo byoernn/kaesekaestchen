@@ -25,8 +25,10 @@ const plugin = {
       undo: raw.undo === true,
       border: raw.border !== false,
       first: raw.first === 'seat1' ? 'seat1' : 'random',
-      source: ['random', 'template', 'custom'].includes(raw.source) ? raw.source : 'random',
+      source: ['random', 'template', 'custom', 'daily'].includes(raw.source) ? raw.source : 'random',
       size: ['small', 'normal', 'large'].includes(raw.size) ? raw.size : 'normal',
+      // Tagesaufgabe: der Tag, für den die Partie zählt. Fehlt bei allen anderen Partien.
+      ...(/^\d{4}-\d{2}-\d{2}$/.test(raw.daily) ? { daily: raw.daily } : {}),
     };
   },
 
