@@ -16,3 +16,7 @@ Einzige Abhängigkeit ist `truegames-core` (öffentliches Repo, per Tag festgele
 
 - Online-Teil: [truegames-core](https://github.com/byoernn/truegames-core)
 - Doku: [docs/README.md](docs/README.md)
+
+## Lizenz
+
+© 2026 byoernn. Der Code und die eigenen Inhalte stehen unter der [GNU General Public License 3.0](LICENSE). Ausgenommen ist die Schrift Patrick Hand in `public/fonts/`: SIL Open Font License 1.1.
