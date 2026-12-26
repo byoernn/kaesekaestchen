@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.15.0 – 26.12.2026
+
+- Zurück-Taste des Handys: Sie schließt jetzt zuerst ein offenes Fenster, zum Beispiel Rückfrage, Menü der Partie oder Ergebnis. Danach führt sie eine Ebene höher.
+- Kern auf truegames-core 0.13.0 angehoben.
+
 ## 0.14.2 – 26.12.2026
 
 - Zurück-Taste des Handys: Sie führt von jeder Seite eine Ebene höher. Auf der Startseite landet sie nicht mehr auf einer alten Seite. In der TrueGames-App erscheint dort „Weiterspielen oder beenden“.

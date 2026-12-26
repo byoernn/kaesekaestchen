@@ -14,6 +14,8 @@ const link = (h) => (page) => page.locator(`a[href="${h}"]:visible`).first().cli
 const back = (page) => page.goBack();
 const reload = (page) => page.reload();
 const play = (page) => page.click('button.btn.primary');
+const menu = (page) => page.click('button[aria-label="Menü"]');
+const shut = async (page) => { await page.goBack(); await page.waitForSelector('.overlay', { state: 'detached' }); };
 const FLOWS = [
   ['Regeln → Menü → Partie → Menü', '', [[link('#/regeln'), '#/regeln', 1], [link('#/'), '#/', 0], [link('#/neu'), '#/neu', 1], [play, '#/spiel', 1], [back, '#/', 0]]],
   ['Neu → Form, zweimal zurück', '', [[link('#/neu'), '#/neu', 1], [link('#/form'), '#/form', 2], [back, '#/neu', 1], [back, '#/', 0]]],
@@ -21,6 +23,8 @@ const FLOWS = [
   ['Neuladen auf „Info“', '', [[link('#/info'), '#/info', 1], [reload, '#/info', 1], [link('#/'), '#/', 0]]],
   ['Direktlink „Regeln“', '#/regeln', [[back, '#/', 0]]],
   ['Partie neu geladen', '', [[link('#/neu'), '#/neu', 1], [play, '#/spiel', 1], [reload, '#/spiel', 1], [back, '#/', 0], [link('#/spiel'), '#/spiel', 1], [back, '#/', 0]]],
+  ['Menü der Partie', '', [[link('#/neu'), '#/neu', 1], [play, '#/spiel', 1], [menu, '#/spiel', 2], [shut, '#/spiel', 1], [menu, '#/spiel', 2], [(page) => page.click('.overlay .btn:last-child'), '#/spiel', 1], [back, '#/', 0]]],
+  ['Rückfrage „Aufgeben“', '', [[link('#/neu'), '#/neu', 1], [play, '#/spiel', 1], [menu, '#/spiel', 2], [(page) => page.click('.overlay .btn:has-text("Aufgeben")'), '#/spiel', 2], [shut, '#/spiel', 1], [back, '#/', 0]]],
 ];
 let failed = false;
 try {

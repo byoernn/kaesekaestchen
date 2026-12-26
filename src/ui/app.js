@@ -2,7 +2,7 @@
 // Sitze „Hier“ und „KI“ laufen lokal (LocalRoom). Ein Sitz „Einladen“ macht eine Online-Partie (RemoteRoom).
 import { t, setCatalog, pickLang, currentLang, LANGS } from '../i18n/i18n.js';
 import { scores } from '../rules/rules.js';
-import { createCore, createAuth, createDiag, saveFile, openFile } from '../../vendor/truegames-core/client/index.js';
+import { createCore, createAuth, createDiag, createNavigation, saveFile, openFile } from '../../vendor/truegames-core/client/index.js';
 import { VERSION } from '../version.js';
 import plugin from '../plugin/index.js';
 import { LEVEL_NAMES } from '../ai/ai.js';
@@ -10,7 +10,6 @@ import { validateShape, shapeCells, shapeFromCells } from '../rules/shape.js';
 import { TEMPLATE_IDS, templateShape, randomShape, targetBoxes } from '../shapes/shapes.js';
 import { createBoard, ownTouches, cellsBetween } from './board.js';
 import { store } from './store.js';
-import { createBack } from './back.js';
 import { createSound } from './sound.js';
 import { icon } from './icons.js';
 import { startDemo } from './demo.js';
@@ -30,7 +29,16 @@ const PALETTE_DARK = ['#8fb4ff', '#ff8a80', '#a5d6a7', '#f5f5f5', '#ce93d8', '#f
 const app = document.getElementById('app');
 const live = document.getElementById('live');
 // Zurück-Taste: Verlauf vom Startbildschirm zur aktuellen Ansicht. Die Anmeldung kehrt dorthin zurück, wo sie begann.
-const nav = createBack({ parent: (hash) => ({ '#/form': '#/neu', '#/anmelden': sessionStorage.getItem('kk.back') })[hash] || '#/' });
+const nav = createNavigation({ parent: (hash) => ({ '#/form': '#/neu', '#/anmelden': sessionStorage.getItem('kk.back') })[hash] || '#/' });
+// Fenster über einer Ansicht liegen auch im Verlauf: „Zurück“ schließt sie. Eine Rückfrage gilt dann als „Nein“ (data-no).
+{
+  const open = document.getElementsByClassName('overlay');
+  const check = nav.watch(app, {
+    isOpen: () => open.length > 0,
+    onBack: () => { const o = open[open.length - 1], no = o?.querySelector('[data-no]'); if (no) no.click(); else o?.remove(); },
+  });
+  new MutationObserver(check).observe(app, { childList: true, subtree: true });
+}
 const dark = matchMedia('(prefers-color-scheme: dark)');
 
 let settings = store.get('settings', { marking: 'hatch', vibrate: true, names: [] });
@@ -205,7 +213,7 @@ function askYesNo(overlay, text) {
         h('div', { class: 'card stack' },
           h('p', {}, text),
           h('div', { class: 'row spread' },
-            h('button', { class: 'btn', type: 'button', onclick: () => done(false) }, t('game.no')),
+            h('button', { class: 'btn', type: 'button', 'data-no': '', onclick: () => done(false) }, t('game.no')),
             h('button', { class: 'btn primary', type: 'button', onclick: () => done(true) }, t('game.yes')),
           ),
         ),
