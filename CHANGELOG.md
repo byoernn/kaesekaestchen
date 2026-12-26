@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.14.2 – 26.12.2026
+
+- Zurück-Taste des Handys: Sie führt von jeder Seite eine Ebene höher. Auf der Startseite landet sie nicht mehr auf einer alten Seite. In der TrueGames-App erscheint dort „Weiterspielen oder beenden“.
+
 ## 0.14.1 – 25.12.2026
 
 - Gelöschte Spielstände kommen nicht mehr zurück, wenn nach „Alle Daten löschen“ ein anderes Gerät mit dem alten Stand abgleicht.

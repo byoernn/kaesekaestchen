@@ -10,6 +10,7 @@ import { validateShape, shapeCells, shapeFromCells } from '../rules/shape.js';
 import { TEMPLATE_IDS, templateShape, randomShape, targetBoxes } from '../shapes/shapes.js';
 import { createBoard, ownTouches, cellsBetween } from './board.js';
 import { store } from './store.js';
+import { createBack } from './back.js';
 import { createSound } from './sound.js';
 import { icon } from './icons.js';
 import { startDemo } from './demo.js';
@@ -28,6 +29,8 @@ const PALETTE_DARK = ['#8fb4ff', '#ff8a80', '#a5d6a7', '#f5f5f5', '#ce93d8', '#f
 
 const app = document.getElementById('app');
 const live = document.getElementById('live');
+// Zurück-Taste: Verlauf vom Startbildschirm zur aktuellen Ansicht. Die Anmeldung kehrt dorthin zurück, wo sie begann.
+const nav = createBack({ parent: (hash) => ({ '#/form': '#/neu', '#/anmelden': sessionStorage.getItem('kk.back') })[hash] || '#/' });
 const dark = matchMedia('(prefers-color-scheme: dark)');
 
 let settings = store.get('settings', { marking: 'hatch', vibrate: true, names: [] });
@@ -263,7 +266,7 @@ function dailyButton() {
     b.disabled = true;
     // Läuft die heutige Aufgabe schon, geht es dort weiter.
     const cur = loadRoom();
-    if (cur && !cur.result && cur.match.options.daily === dayKey()) location.hash = '#/spiel';
+    if (cur && !cur.result && cur.match.options.daily === dayKey()) nav.go('#/spiel');
     else await startDaily();
     b.disabled = false;
   } }, h('span', {}, t('daily.title')), h('span', { class: 'small' }, info));
@@ -334,7 +337,7 @@ function screenLogin() {
       pending = null;
       room?.kind === 'remote' && room.close();
       room = null;
-      location.hash = back;
+      nav.go(back);
       syncSave();
     } catch (e) {
       if (e.message !== 'cancelled') { codeBox.replaceChildren(); msg.textContent = t(e.message === 'expired' ? 'auth.code.expired' : 'error.network'); }
@@ -359,7 +362,8 @@ async function screenAuthReturn(query) {
   app.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, t('auth.busy'))));
   try {
     const { back } = await auth.complete(new URLSearchParams(query));
-    history.replaceState(null, '', location.pathname + back);
+    history.replaceState(history.state, '', location.pathname + back);
+    nav.sync();
     announce(t('auth.done'));
     route();
     syncSave();
@@ -382,7 +386,7 @@ function joinByCode(label = t('start.join')) {
   const input = h('input', { maxlength: 6, placeholder: t('start.code'), 'aria-label': t('start.code'), autocapitalize: 'characters', class: 'code-input' });
   const go = () => {
     const c = input.value.trim().toUpperCase();
-    if (/^[2-9A-HJ-NP-Z]{6}$/.test(c)) location.hash = `#/p/${c}`;
+    if (/^[2-9A-HJ-NP-Z]{6}$/.test(c)) nav.go(`#/p/${c}`);
     else { input.setCustomValidity(t('error.bad_code')); input.reportValidity(); }
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
@@ -624,9 +628,9 @@ async function startFromDraft(shape, d = draft) {
   } catch (e) {
     return err(e.code || 'network');
   }
-  if (room.kind === 'remote') { location.hash = `#/p/${room.code}`; return; }
+  if (room.kind === 'remote') { nav.go(`#/p/${room.code}`); return; }
   saveRoom();
-  location.hash = '#/spiel';
+  nav.go('#/spiel');
 }
 
 // ---------- Formeditor ----------
@@ -706,7 +710,7 @@ function screenEditor() {
     draft.source = 'custom';
     draft.custom = shape;
     draft.customIndex = list.length - 1;
-    location.hash = '#/neu';
+    nav.go('#/neu');
   });
   app.replaceChildren(
     h('div', { class: 'page editor' },
@@ -750,7 +754,7 @@ function loadRoom() {
 const TIGHT_GAP = 36; // Punktabstand in CSS-Pixeln, unter dem Tippen ungenau wird
 
 function screenGame(remote) {
-  if (!remote && !loadRoom()) { location.hash = '#/neu'; return; }
+  if (!remote && !loadRoom()) { nav.go('#/neu'); return; }
   const r = remote || room;
   const online = r.kind === 'remote';
   // Lokal liegt der Stand in r.state, online in der Sicht, die der Server schickt.
@@ -831,7 +835,7 @@ function screenGame(remote) {
     offs.push(
       r.on('connection', ({ online: up }) => { status.classList.toggle('offline', !up); render(); }),
       r.on('error', ({ code }) => { if (code !== 'stale_seq') announce(t(`error.${code}`)); }),
-      r.on('deleted', () => { leave(); forgetOnline(r.code); location.hash = '#/'; }),
+      r.on('deleted', () => { leave(); forgetOnline(r.code); nav.go('#/'); }),
       r.on('reaction', ({ seat, id }) => showToast(`${names()[seat]}: ${t(`reaction.${id}`)}`, colorOf(seat))),
       r.on('rematch', () => { if (resultShown) showResult(); else announce(t('result.rematch.offer')); }),
     );
@@ -1045,7 +1049,7 @@ function screenGame(remote) {
       leave();
       r.close();
       room = next;
-      location.hash = `#/p/${next.code}`;
+      nav.go(`#/p/${next.code}`);
     } catch (e) {
       ev.target.disabled = false;
       announce(t(`error.${e.code || 'network'}`));
@@ -1059,7 +1063,7 @@ function screenGame(remote) {
       leave();
       r.close();
       room = next;
-      location.hash = `#/p/${next.code}`;
+      nav.go(`#/p/${next.code}`);
     } catch (e) {
       ev.target.disabled = false;
       announce(t(`error.${e.code || 'network'}`));
@@ -1190,7 +1194,7 @@ function screenLobby(r) {
     r.on('state', () => { rememberOnline(r.code, r.mine); render(); }),
     r.on('error', ({ code }) => { msg.textContent = t(`error.${code}`); }),
     r.on('connection', ({ online }) => { msg.textContent = online ? '' : t('online.offline'); }),
-    r.on('deleted', () => { forgetOnline(r.code); location.hash = '#/'; }),
+    r.on('deleted', () => { forgetOnline(r.code); nav.go('#/'); }),
   ];
   const leave = () => { offs.forEach((o) => o()); removeEventListener('hashchange', leave); };
   addEventListener('hashchange', leave);
@@ -1264,7 +1268,7 @@ function screenInfo() {
             if (!confirm(t(cloud ? 'info.delete.confirmAccount' : 'info.delete.confirm'))) return;
             // Erst der Server: Sonst käme der Stand beim nächsten Abgleich zurück.
             if (cloud) { try { await sync.stop(); } catch { alert(t('save.stopFailed')); return; } }
-            store.clearAll(); settings = { marking: 'hatch', vibrate: true, names: [] }; room?.close(); room = null; draft = null; location.hash = '#/'; route();
+            store.clearAll(); settings = { marking: 'hatch', vibrate: true, names: [] }; room?.close(); room = null; draft = null; nav.go('#/'); route();
           },
         }, t('info.delete')),
       ),
@@ -1312,7 +1316,7 @@ function diagFromUrl() {
   if (q.get('diag') !== '1' || diag.active) return;
   if (confirm(t('diag.ask'))) diag.start();
   q.delete('diag');
-  history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
+  history.replaceState(history.state, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
 }
 
 function route() {

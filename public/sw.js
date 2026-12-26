@@ -1,9 +1,9 @@
 // Service Worker: Offline-Betrieb. Cache-first für eigene Dateien, Version im Namen.
-const CACHE = 'kk-v0.14.1';
+const CACHE = 'kk-v0.14.2';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'grain.svg',
   'fonts/patrick-hand-latin.woff2', 'fonts/patrick-hand-latin-ext.woff2',
-  'src/ui/app.js', 'src/ui/board.js', 'src/ui/store.js', 'src/ui/sound.js', 'src/ui/icons.js', 'src/ui/demo.js', 'src/ui/daily.js', 'src/ui/names.js', 'src/ui/progress.js', 'src/ui/savefile.js', 'src/ui/sync.js',
+  'src/ui/app.js', 'src/ui/back.js', 'src/ui/board.js', 'src/ui/store.js', 'src/ui/sound.js', 'src/ui/icons.js', 'src/ui/demo.js', 'src/ui/daily.js', 'src/ui/names.js', 'src/ui/progress.js', 'src/ui/savefile.js', 'src/ui/sync.js',
   'src/rules/rules.js', 'src/rules/shape.js', 'src/rules/topology.js', 'src/shapes/shapes.js',
   'src/i18n/i18n.js', 'src/i18n/de.json', 'src/i18n/en.json',
   'src/version.js', 'src/plugin/index.js', 'src/ai/ai.js', 'src/ai/chains.js', 'src/ai/parity.js', 'src/ai/deep.js', 'src/ai/exact.js',
