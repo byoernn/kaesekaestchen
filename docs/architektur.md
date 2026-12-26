@@ -50,7 +50,7 @@ Käsekästchen ist ein offline spielbares Web-Spiel in Karopapier-Optik für bel
 | Texte | `src/i18n/` | `de.json`, `en.json` |
 | Plugin | `src/plugin/` | Plugin für den Kern |
 | Worker | `src/worker.js` | Kern plus Plugin |
-| Assets | `public/` | Schriften (WOFF2), Icons, Service Worker (cache-first; nach einem Update lädt `app.js` einmal neu, nur auf Seiten ohne laufenden Zustand) |
+| Assets | `public/` | Schriften (WOFF2), Icons, Service Worker (cache-first; nach einem Update lädt `app.js` einmal neu, nur auf Seiten ohne laufenden Zustand). Er übernimmt eine Version nur, wenn jede Datei zu ihrem Fingerabdruck passt. `tools/assemble.mjs` schreibt die Fingerabdrücke in `dist/sw.js` (Regel: `truegames-core/docs/versionen.md`) |
 
 Zustand und Speicher auf dem Gerät: siehe [spiel.md](spiel.md), Kapitel 6.
 
@@ -73,6 +73,7 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 - Sprachen, Datenschutz, Ab 13 und Missbrauchsschutz: wie in `truegames-core`, Kapitel 8.
 - Barrierefreiheit und Touch: [spiel.md](spiel.md), Kapitel 3.
 - Fortschritt für die TrueGames-App: [spiel.md](spiel.md), Kapitel 6.
+- Zurück-Taste: `src/ui/back.js`, Kopie aus `truegames-core/templates/back.js` (Kern, Kapitel 8.12). Ansichten wechseln nur über `nav.go()`, nie über `location.hash = …`. Test: `test/e2e/back.mjs`.
 - Diagnose: `createDiag()` aus dem Kern, Schalter auf der Info-Seite oder `?diag=1`, Band mit Lauf-ID, Ende nach 24 Stunden. Regeln und Datenschutz: truegames-core/docs/diagnose.md.
 
 ## 9. Architekturentscheidungen
