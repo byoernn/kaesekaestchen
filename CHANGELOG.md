@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.15.1 – 28.12.2026
+
+- Bei einem Fehler im Spiel selbst erscheint in Online-Partien eine eigene Meldung statt „Dieser Zug geht nicht“.
+- Kern auf truegames-core 0.14.0 angehoben.
+
 ## 0.15.0 – 26.12.2026
 
 - Zurück-Taste des Handys: Sie schließt jetzt zuerst ein offenes Fenster, zum Beispiel Rückfrage, Menü der Partie oder Ergebnis. Danach führt sie eine Ebene höher.

@@ -31,3 +31,9 @@ test('Sprachwahl', () => {
   assert.equal(pickLang('de', ['en']), 'de');
   assert.equal(pickLang(undefined, ['fr']), 'de');
 });
+
+test('Fehlercodes, die der Kern an ein Gerät sendet, haben einen Text', () => {
+  const codes = ['not_your_turn', 'invalid_move', 'plugin_crashed', 'pass_not_allowed', 'undo_not_allowed', 'bad_seat_key', 'bad_name',
+    'name_taken', 'color_taken', 'seat_taken', 'already_started', 'rate_limited', 'update_required', 'unsupported'];
+  for (const c of codes) assert.ok(`error.${c}` in de, c);
+});
