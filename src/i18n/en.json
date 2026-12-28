@@ -172,7 +172,7 @@
   "error.not_your_seat": "This is not your seat.",
   "error.not_your_turn": "It is not your turn.",
   "error.invalid_move": "This move is not possible.",
-  "error.plugin_crashed": "Something went wrong in the game. The move does not count.",
+  "error.plugin_crashed": "Something went wrong in the game.",
   "error.undo_not_allowed": "Undo is not possible now.",
   "error.game_over": "The game is over.",
   "error.invalid": "Invalid request.",

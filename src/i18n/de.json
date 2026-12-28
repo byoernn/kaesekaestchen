@@ -172,7 +172,7 @@
   "error.not_your_seat": "Das ist nicht dein Platz.",
   "error.not_your_turn": "Du bist nicht am Zug.",
   "error.invalid_move": "Dieser Zug geht nicht.",
-  "error.plugin_crashed": "Im Spiel ist ein Fehler aufgetreten. Der Zug zählt nicht.",
+  "error.plugin_crashed": "Im Spiel ist ein Fehler aufgetreten.",
   "error.undo_not_allowed": "Rückgängig geht gerade nicht.",
   "error.game_over": "Die Partie ist vorbei.",
   "error.invalid": "Ungültige Anfrage.",

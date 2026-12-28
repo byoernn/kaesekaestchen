@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.15.2 – 28.12.2026
+
+- Online-Partien: Scheitert der Start an einem Fehler im Spiel, sagt die Meldung das jetzt auch. Bisher stand dort „Ungültige Anfrage“. Freie Plätze bleiben für Gäste offen.
+- Kern auf truegames-core 0.14.1 angehoben.
+
 ## 0.15.1 – 28.12.2026
 
 - Bei einem Fehler im Spiel selbst erscheint in Online-Partien eine eigene Meldung statt „Dieser Zug geht nicht“.
