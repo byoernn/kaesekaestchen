@@ -211,7 +211,7 @@
   "result.rematch.wait": "Der Gastgeber kann eine Revanche anlegen.",
   "result.achievement": "Neuer Erfolg: {name}",
   "info.privacy.title": "Datenschutz",
-  "info.privacy.online": "Online-Partien liegen auf dem Server dieses Spiels (Cloudflare). Gespeichert sind nur die Namen der Plätze, die Züge und ein Hash deines Platz-Schlüssels. Der Server löscht eine Partie 7 Tage nach dem Ende oder nach 7 Tagen ohne Zug. Gegen Missbrauch zählt er Anfragen pro Adresse. Dafür speichert er nur einen Hash der Adresse mit geheimem, täglich wechselndem Salz; die Zähler gelten eine Stunde, alte Einträge löscht der Server regelmäßig.",
+  "info.privacy.online": "Online-Partien liegen auf dem Server dieses Spiels (Cloudflare). Gespeichert sind nur die Namen der Plätze, die Züge und ein Hash deines Platz-Schlüssels. Der Server löscht eine Partie 7 Tage nach dem Ende oder nach 7 Tagen ohne Zug. Gegen Missbrauch zählt er Anfragen pro Adresse. Dafür speichert er nur einen Hash der Adresse mit geheimem, täglich wechselndem Salz; die Zähler gelten eine Stunde, alte Einträge löscht der Server regelmäßig. Tritt auf dem Server ein unerwarteter Fehler auf, speichert Cloudflare die Fehlermeldung, den Zeitpunkt und die aufgerufene Adresse des Spielservers. Darin kann der Partie-Code stehen, aber nicht deine IP-Adresse. Cloudflare löscht diese Einträge nach höchstens 7 Tagen.",
   "info.privacy.storage": "Das Spiel nutzt keine Cookies. Auf diesem Gerät speichert es Einstellungen, Partien, Platz-Schlüssel und Erfolge im lokalen Speicher des Browsers. „Alle Daten löschen“ entfernt alles.",
   "start.join.go": "Beitreten",
   "new.border": "Rand vorgezeichnet",

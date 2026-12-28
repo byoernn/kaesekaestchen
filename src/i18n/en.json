@@ -211,7 +211,7 @@
   "result.rematch.wait": "The host can create a rematch.",
   "result.achievement": "New achievement: {name}",
   "info.privacy.title": "Privacy",
-  "info.privacy.online": "Online games are stored on this game's server (Cloudflare). It stores only seat names, moves and a hash of your seat key. The server deletes a game 7 days after it ends or after 7 days without a move. Against abuse it counts requests per address. For this it keeps only a hash of the address with a secret salt that changes daily; counters last one hour, and the server deletes old entries regularly.",
+  "info.privacy.online": "Online games are stored on this game's server (Cloudflare). It stores only seat names, moves and a hash of your seat key. The server deletes a game 7 days after it ends or after 7 days without a move. Against abuse it counts requests per address. For this it keeps only a hash of the address with a secret salt that changes daily; counters last one hour, and the server deletes old entries regularly. If an unexpected error occurs on the server, Cloudflare stores the error message, the time and the requested address of the game server. It can contain the game code, but not your IP address. Cloudflare deletes these entries after 7 days at most.",
   "info.privacy.storage": "The game uses no cookies. On this device it keeps settings, games, seat keys and achievements in the browser's local storage. “Delete all data” removes everything.",
   "start.join.go": "Join",
   "new.border": "Border pre-drawn",

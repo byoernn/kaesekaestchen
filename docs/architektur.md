@@ -66,6 +66,7 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 
 - Worker `kaesekaestchen` unter `kaesekaestchen.byoernn.workers.dev`, mit `GameRoom`, `Gate` und Service Bindings zu `truegames-id` und `truegames-diag`.
 - `wrangler.toml` und `src/worker.js` wie in `truegames-core`, Kapitel 7.
+- Workers Logs speichert unerwartete Fehler des Servers höchstens 7 Tage (`truegames-core`, `docs/betrieb.md`).
 - Deploy über Cloudflare Workers Builds. Achtung: nur auf ausdrückliche Anweisung des Inhabers.
 
 ## 8. Querschnittliche Konzepte

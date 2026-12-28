@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.15.3 – 28.12.2026
+
+- Unerwartete Fehler auf dem Server der Online-Partien werden jetzt höchstens 7 Tage gespeichert, damit sie sich finden lassen. Der Datenschutztext nennt, was dabei gespeichert wird.
+- Kern auf truegames-core 0.14.2 angehoben.
+
 ## 0.15.2 – 28.12.2026
 
 - Online-Partien: Scheitert der Start an einem Fehler im Spiel, sagt die Meldung das jetzt auch. Bisher stand dort „Ungültige Anfrage“. Freie Plätze bleiben für Gäste offen.
