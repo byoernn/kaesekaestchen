@@ -62,6 +62,8 @@ Die Abläufe für Anmeldung, Partie, Zug und Wiedereinstieg stehen in `truegames
 2. Online bestätigt der Server den Zug mit `moved`.
 3. Wenn ein KI-Sitz dran ist, wartet die Oberfläche 0,4 bis 0,8 s (in einer Serie 0,13 bis 0,26 s) und zeichnet dann den KI-Zug.
 
+Zwei Fenster: `known` in `src/ui/app.js` hält den gespeicherten Text der lokalen Partie, den dieses Fenster zuletzt gelesen oder geschrieben hat. Weicht der Speicher davon ab, hat ein anderes Fenster gespeichert. Dann schreibt dieses Fenster nicht. Es übernimmt die neuere Partie und sagt es. Im Hintergrund pausiert die KI. Prüfung: `test/e2e/fenster.mjs`.
+
 ## 7. Verteilungssicht
 
 - Worker `kaesekaestchen` unter `kaesekaestchen.byoernn.workers.dev`, mit `GameRoom`, `Gate` und Service Bindings zu `truegames-id` und `truegames-diag`.

@@ -91,6 +91,7 @@
   "error.bad_name": "This name is not allowed.",
   "error.name_taken": "This name is already taken in this game.",
   "game.board": "Board. Arrow keys pick a line, Enter draws it, P passes.",
+  "game.other": "Another window has played on. This is its state.",
   "game.back": "Keep playing",
   "editor.title": "Draw a shape",
   "editor.help": "Tap or swipe over the paper to add boxes. Swiping over a box you set erases.",

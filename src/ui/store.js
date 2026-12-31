@@ -15,6 +15,10 @@ export const store = {
       return fallback;
     }
   },
+  /** Gespeicherter Text eines Werts. Daran erkennt ein Fenster, dass ein anderes inzwischen gespeichert hat. */
+  raw(key) {
+    try { return ls()?.getItem(PREFIX + key) ?? null; } catch { return null; }
+  },
   set(key, value) {
     try { ls()?.setItem(PREFIX + key, JSON.stringify(value)); } catch { /* voll oder gesperrt */ }
   },

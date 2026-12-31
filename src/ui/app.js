@@ -623,6 +623,7 @@ async function startFromDraft(shape, d = draft) {
     const old = loadRoom();
     if (old && !old.result && old.match.history.length > 0
       && !(await askYesNo(document.getElementById('new-overlay'), t('new.replace.confirm')))) return;
+    if (elsewhere()) return startFromDraft(shape, d); // Inzwischen hat ein anderes Fenster gespeichert: neu fragen
   }
   settings.names = seats.filter((s) => s.kind === 'here').map((s) => s.name);
   const ais = seats.filter((s) => s.kind === 'ai');
@@ -742,13 +743,48 @@ function screenEditor() {
 
 // ---------- Spielfeld ----------
 
-function saveRoom() {
-  if (room?.kind === 'local') store.set('local', room.snapshot());
+// Zwei Fenster teilen sich einen Speicher (Muster aus Letzter Befehl). known: Text der lokalen Partie, den dieses Fenster zuletzt gelesen oder geschrieben hat.
+let known = null;
+let quitGame = null; // räumt das offene Spielfeld auf, bevor ein anderes entsteht
+let othersNote = false; // das nächste Spielfeld sagt, dass es den Stand eines anderen Fensters zeigt
+/** Liegt ein anderer Stand im Speicher? Gelöscht heißt: hier weiterspielen. */
+function elsewhere() {
+  const raw = store.raw('local');
+  if (raw === null) known = null;
+  return raw !== known;
 }
+
+/** Hat ein anderes Fenster geschrieben, gilt dessen Stand. */
+function saveRoom() {
+  if (room?.kind !== 'local' || elsewhere()) return;
+  store.set('local', room.snapshot());
+  known = store.raw('local');
+}
+
+/** Ein anderes Fenster hat weitergespielt: dessen Stand zeigen, nie den eigenen älteren darüberschreiben. Liefert, ob der Stand gewechselt hat. */
+function follow() {
+  if (location.hash !== '#/spiel' || room?.kind !== 'local' || !elsewhere()) return false;
+  quitGame?.();
+  othersNote = true;
+  route();
+  return true;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) follow(); });
+addEventListener('focus', follow);
+addEventListener('storage', (e) => {
+  if (e.key !== null && e.key !== 'kk.v1.local') return;
+  if (!document.hidden && document.hasFocus()) follow();
+  else if (room?.kind === 'local' && elsewhere()) room.pause(true); // sonst zieht die KI in beiden Fenstern
+});
 
 /** Gespeicherte Partie laden. Altes Format aus M1 (ohne v) wird verworfen. */
 function loadRoom() {
-  if (room && !room.closed && room.kind === 'local') return room;
+  if (room && !room.closed && room.kind === 'local') {
+    if (!elsewhere()) return room;
+    room.close();
+    room = null;
+  }
+  known = store.raw('local');
   const snap = store.get('local', null);
   if (!snap || snap.v !== 1) return null;
   try {
@@ -797,7 +833,7 @@ function screenGame(remote) {
 
   const board = createBoard(svg, {
     canMove: () => !r.result && isHuman(st().turn) && (!online || r.online),
-    onMove: (edge) => r.move(st().turn, { e: edge }),
+    onMove: (edge) => follow() || r.move(st().turn, { e: edge }),
     onSelect: () => renderActions(),
     // Herz, Pfeil oder eigene Zeichnungen haben ein Oben: nur Zufallsformen und volle Rechtecke drehen.
     canTurn: () => {
@@ -906,7 +942,8 @@ function screenGame(remote) {
       now && h('button', { class: 'btn', type: 'button', id: 'daily-share', onclick: share }, t('daily.shareButton')),
     ];
   }
-  const leave = () => { r.pause(true); clearTimeout(resultTimer); offs.forEach((off) => off()); removeEventListener('hashchange', leave); };
+  const leave = () => { r.pause(true); clearTimeout(resultTimer); offs.forEach((off) => off()); removeEventListener('hashchange', leave); if (quitGame === leave) quitGame = null; };
+  quitGame = leave;
   addEventListener('hashchange', leave);
 
   const confirmDialog = (text, onYes) => askYesNo(overlay, text).then((yes) => { if (yes) onYes(); });
@@ -919,7 +956,7 @@ function screenGame(remote) {
           h('h2', {}, t('game.menu')),
           !r.result && isHuman(seat) && h('button', {
             class: 'btn', type: 'button',
-            onclick: () => confirmDialog(t('game.resign.confirm', { name: names()[seat] }), () => r.resign(seat)),
+            onclick: () => confirmDialog(t('game.resign.confirm', { name: names()[seat] }), () => follow() || r.resign(seat)),
           }, t('game.resign')),
           online && !r.result && r.isHost && h('div', { class: 'stack' },
             h('p', { class: 'muted' }, t('online.absent')),
@@ -958,9 +995,9 @@ function screenGame(remote) {
   function renderActions() {
     const human = !r.result && isHuman(st().turn);
     actions.replaceChildren(...[
-      human && !st().zugzwang && h('button', { class: 'btn', type: 'button', onclick: () => confirmDialog(t('game.pass.confirm'), () => r.move(st().turn, { pass: true })) }, t('game.pass')),
+      human && !st().zugzwang && h('button', { class: 'btn', type: 'button', onclick: () => confirmDialog(t('game.pass.confirm'), () => follow() || r.move(st().turn, { pass: true })) }, t('game.pass')),
       human && board.confirmMode && h('button', { class: 'btn primary', type: 'button', disabled: board.selection < 0, onclick: () => board.confirmSelection() }, icon('check'), t('game.confirm')),
-      st().undo && h('button', { class: 'btn', type: 'button', disabled: !r.canUndo(), onclick: () => r.undo() }, icon('undo'), t('game.undo')),
+      st().undo && h('button', { class: 'btn', type: 'button', disabled: !r.canUndo(), onclick: () => follow() || r.undo() }, icon('undo'), t('game.undo')),
       r.result && h('button', { class: 'btn primary', type: 'button', onclick: showResult }, t('result.title')),
     ].filter(Boolean));
   }
@@ -1079,6 +1116,7 @@ function screenGame(remote) {
   }
 
   function rematch(sameShape) {
+    if (follow()) return;
     const o = r.match.options;
     let shape = o.shape;
     if (!sameShape && o.source === 'random') shape = randomShape(targetBoxes(r.seats.length, o.size), Math.floor(Math.random() * 1e9));
@@ -1090,7 +1128,7 @@ function screenGame(remote) {
 
   svg.addEventListener('keydown', (ev) => {
     if ((ev.key === 'p' || ev.key === 'P') && !st().zugzwang && !r.result && isHuman(st().turn)) {
-      confirmDialog(t('game.pass.confirm'), () => r.move(st().turn, { pass: true }));
+      confirmDialog(t('game.pass.confirm'), () => follow() || r.move(st().turn, { pass: true }));
       ev.preventDefault();
       return;
     }
@@ -1120,6 +1158,8 @@ function screenGame(remote) {
     showToast(t('game.zoomTip'), '', 6000);
   }
   r.pause(false);
+  if (!online && othersNote) showToast(t('game.other'), '', 6000);
+  othersNote = false;
   r.start();
 }
 

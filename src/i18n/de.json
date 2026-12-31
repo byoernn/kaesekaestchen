@@ -91,6 +91,7 @@
   "error.bad_name": "Der Name ist nicht erlaubt.",
   "error.name_taken": "Den Namen gibt es schon in dieser Partie.",
   "game.board": "Spielfeld. Pfeiltasten wählen einen Strich, Enter setzt ihn, P setzt aus.",
+  "game.other": "Ein anderes Fenster hat weitergespielt. Das ist sein Stand.",
   "game.back": "Weiterspielen",
   "editor.title": "Form zeichnen",
   "editor.help": "Tippe oder wische über das Karopapier, um Kästchen zu setzen. Über ein gesetztes Kästchen wischen radiert.",

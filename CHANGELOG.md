@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.15.4 – 31.12.2026
+
+- Behoben: Mit zwei offenen Fenstern konnte ein altes Fenster eine laufende Partie mit seinem älteren Stand überschreiben. Jetzt übernimmt das Fenster den neueren Stand und sagt es.
+
 ## 0.15.3 – 28.12.2026
 
 - Unerwartete Fehler auf dem Server der Online-Partien werden jetzt höchstens 7 Tage gespeichert, damit sie sich finden lassen. Der Datenschutztext nennt, was dabei gespeichert wird.
